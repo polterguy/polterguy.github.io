@@ -8,6 +8,7 @@ slot_json: "/reference/slots/core/if/slot.json"
 
 `if` is a core slot, one of the keywords of the Hyperlambda language, in Hyperlambda, the language of Magic Cloud. Evaluates the child lambda only if the condition is true; chain with [else-if] and [else] for additional branches.
 
+* **Value** (`boolean`), optional: Condition to evaluate, used instead of a condition child node
 * **Scope**: provides `if`
 
 ### Arguments
@@ -35,6 +36,12 @@ This is the complete declaration of `if`, as the running system describes it. It
   "name": "if",
   "description": "Evaluates the child lambda only if the condition is true; chain with [else-if] and [else] for additional branches",
   "signature": {
+    "input": {
+      "kind": "boolean",
+      "description": "Condition to evaluate, used instead of a condition child node",
+      "required": false,
+      "mode": "ValueOrExpression"
+    },
     "children": {
       "*": {
         "type": "lambda",

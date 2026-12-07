@@ -2,6 +2,12 @@
   "name": "if",
   "description": "Evaluates the child lambda only if the condition is true; chain with [else-if] and [else] for additional branches",
   "signature": {
+    "input": {
+      "kind": "boolean",
+      "description": "Condition to evaluate, used instead of a condition child node",
+      "required": false,
+      "mode": "ValueOrExpression"
+    },
     "children": {
       "*": {
         "type": "lambda",

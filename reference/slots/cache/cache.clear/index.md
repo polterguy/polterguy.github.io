@@ -10,6 +10,14 @@ slot_json: "/reference/slots/cache/cache.clear/slot.json"
 
 * **Value** (`cache-key`), optional: Optional filter for cache keys
 
+### Arguments
+
+Required arguments come first, then the optional ones in the order they are declared.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `[filter]` | string | no | Optional cache key filter. |
+
 ### Guide
 
 [How to use `cache.clear`](/plugins/magic.lambda.caching/cache.clear/)
@@ -31,6 +39,18 @@ This is the complete declaration of `cache.clear`, as the running system describ
       "description": "Optional filter for cache keys",
       "required": false,
       "mode": "ValueOrExpression"
+    },
+    "children": {
+      "filter": {
+        "type": "string",
+        "kind": "cache-key",
+        "description": "Optional cache key filter",
+        "required": false,
+        "mode": "ValueOrExpression",
+        "cardinality": "ZeroOrOne",
+        "role": "Option",
+        "projection": "Value"
+      }
     }
   }
 }

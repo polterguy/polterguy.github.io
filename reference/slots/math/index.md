@@ -21,7 +21,7 @@ generated: true
 | [`math.min`](/reference/slots/math/math.min/) | Returns the smallest value from the supplied inputs. |
 | [`math.modulo`](/reference/slots/math/math.modulo/) | Calculates the remainder of a division. |
 | [`math.multiply`](/reference/slots/math/math.multiply/) | Multiplies numeric values. |
-| [`math.random`](/reference/slots/math/math.random/) | Returns a random number from optional child-node bounds. |
+| [`math.random`](/reference/slots/math/math.random/) | Returns a random number, an integer between the [min] and [max] children when [max] is given. |
 | [`math.round`](/reference/slots/math/math.round/) | Rounds a number. |
 | [`math.sin`](/reference/slots/math/math.sin/) | Calculates the sine of the specified value. |
 | [`math.sqrt`](/reference/slots/math/math.sqrt/) | Calculates the square root of the specified value. |

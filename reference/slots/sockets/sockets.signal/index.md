@@ -1,12 +1,12 @@
 ---
 title: "[sockets.signal]"
-description: "sockets.signal is a slot in the sockets namespace of Magic Cloud. Pushes a SignalR message to clients subscribed to the channel; use to broadcast events from server to browsers."
+description: "sockets.signal is a slot in the sockets namespace of Magic Cloud. Pushes a SignalR message to clients; without [roles], [users], [groups] or [clients] it reaches only sockets connected with /sockets?channel=<channel>."
 generated: true
 llms: false
 slot_json: "/reference/slots/sockets/sockets.signal/slot.json"
 ---
 
-`sockets.signal` is a slot in the `sockets` namespace, in Hyperlambda, the language of Magic Cloud. Pushes a SignalR message to clients subscribed to the channel; use to broadcast events from server to browsers.
+`sockets.signal` is a slot in the `sockets` namespace, in Hyperlambda, the language of Magic Cloud. Pushes a SignalR message to clients; without [roles], [users], [groups] or [clients] it reaches only sockets connected with /sockets?channel=<channel>.
 
 * **Value** (`socket-channel`), required: Socket channel to publish
 
@@ -38,7 +38,7 @@ This is the complete declaration of `sockets.signal`, as the running system desc
 ```json
 {
   "name": "sockets.signal",
-  "description": "Pushes a SignalR message to clients subscribed to the channel; use to broadcast events from server to browsers",
+  "description": "Pushes a SignalR message to clients; without [roles], [users], [groups] or [clients] it reaches only sockets connected with /sockets?channel=<channel>",
   "signature": {
     "input": {
       "kind": "socket-channel",

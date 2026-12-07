@@ -2,6 +2,12 @@
   "name": "math.modulo",
   "description": "Calculates the remainder of a division",
   "signature": {
+    "input": {
+      "kind": "number",
+      "description": "Base operand the child operands are applied to; omit to use the first child operand as the base",
+      "required": false,
+      "mode": "ValueOrExpression"
+    },
     "children": {
       "*": {
         "type": "number",

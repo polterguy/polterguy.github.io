@@ -10,7 +10,7 @@ generated: true
 |---|---|
 | [`sockets.connection.enter-group`](/reference/slots/sockets/sockets.connection.enter-group/) | Adds the current connection to a socket group. |
 | [`sockets.connection.leave-group`](/reference/slots/sockets/sockets.connection.leave-group/) | Removes the current connection from a socket group. |
-| [`sockets.signal`](/reference/slots/sockets/sockets.signal/) | Pushes a SignalR message to clients subscribed to the channel; use to broadcast events from server to browsers. |
+| [`sockets.signal`](/reference/slots/sockets/sockets.signal/) | Pushes a SignalR message to clients; without [roles], [users], [groups] or [clients] it reaches only sockets connected with /sockets?channel=<channel>. |
 | [`sockets.user.add-to-group`](/reference/slots/sockets/sockets.user.add-to-group/) | Adds a user to a socket group. |
 | [`sockets.user.remove-from-group`](/reference/slots/sockets/sockets.user.remove-from-group/) | Removes a user from a socket group. |
 | [`sockets.users`](/reference/slots/sockets/sockets.users/) | Lists connected socket users, optionally filtered by username. |

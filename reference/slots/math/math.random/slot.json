@@ -1,6 +1,6 @@
 {
   "name": "math.random",
-  "description": "Returns a random number from optional child-node bounds",
+  "description": "Returns a random number, an integer between the [min] and [max] children when [max] is given",
   "signature": {
     "children": {
       "min": {

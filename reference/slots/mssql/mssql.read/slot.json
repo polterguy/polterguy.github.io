@@ -185,7 +185,7 @@
       },
       "columns": {
         "type": "lambda",
-        "description": "Columns or aggregate expressions to select; omitted or empty means all columns",
+        "description": "Columns or function expressions to select; omitted or empty means all columns",
         "required": false,
         "mode": "DynamicNamedValues",
         "cardinality": "ZeroOrOne",
@@ -193,7 +193,7 @@
           "*": {
             "type": "string",
             "kind": "column-name,aggregate-expression",
-            "description": "Column name or aggregate expression; optional [as] child declares an alias",
+            "description": "Column name, or an expression of allowed functions such as 'round(avg(price), 2)'; an [as] child, or a trailing 'as alias', declares an alias",
             "required": false,
             "mode": "Value",
             "cardinality": "OneOrMore",
@@ -496,7 +496,7 @@
       },
       "group": {
         "type": "lambda",
-        "description": "Columns or aggregate expressions to group by",
+        "description": "Columns or function expressions to group by",
         "required": false,
         "mode": "DynamicNamedValues",
         "cardinality": "ZeroOrOne",
@@ -504,7 +504,7 @@
           "*": {
             "type": "string",
             "kind": "column-name,aggregate-expression",
-            "description": "Column name or aggregate expression",
+            "description": "Column name, or an expression of allowed functions such as 'lower(name)'",
             "required": false,
             "mode": "Value",
             "cardinality": "ZeroOrMore"
@@ -514,7 +514,7 @@
       "order": {
         "type": "string",
         "kind": "column-name,aggregate-expression",
-        "description": "Column, comma-separated columns, or aggregate expression to order by",
+        "description": "Column, comma-separated columns, or an expression of allowed functions to order by",
         "required": false,
         "mode": "ValueOrExpression",
         "cardinality": "ZeroOrMore",

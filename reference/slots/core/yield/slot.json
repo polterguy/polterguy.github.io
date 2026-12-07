@@ -2,6 +2,12 @@
   "name": "yield",
   "description": "Returns multiple child nodes or evaluated nodes to the caller",
   "signature": {
+    "input": {
+      "kind": "node-list",
+      "description": "Expression evaluating to the nodes to return; omit to return the literal child nodes instead",
+      "required": false,
+      "mode": "Expression"
+    },
     "children": {
       "*": {
         "type": "lambda",

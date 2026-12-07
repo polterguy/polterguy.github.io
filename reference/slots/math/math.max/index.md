@@ -8,6 +8,7 @@ slot_json: "/reference/slots/math/math.max/slot.json"
 
 `math.max` is a slot in the `math` namespace, in Hyperlambda, the language of Magic Cloud. Returns the largest value from the supplied inputs.
 
+* **Value** (`number`), optional: Base operand compared with the child operands; omit to use the first child operand as the base. Without children, an expression supplies every operand, one per node it matches
 * **Returns**: Resolves to the largest supplied value
 
 ### Arguments
@@ -16,7 +17,7 @@ Required arguments come first, then the optional ones in the order they are decl
 
 | Argument | Type | Required | Description |
 |---|---|---|---|
-| _any node name_ | number | yes | Numeric operand evaluated before calculating the result. |
+| _any node name_ | number | yes | Numeric operand evaluated before calculating the result. Can be repeated. |
 
 ### Guide
 
@@ -34,6 +35,12 @@ This is the complete declaration of `math.max`, as the running system describes 
   "name": "math.max",
   "description": "Returns the largest value from the supplied inputs",
   "signature": {
+    "input": {
+      "kind": "number",
+      "description": "Base operand compared with the child operands; omit to use the first child operand as the base. Without children, an expression supplies every operand, one per node it matches",
+      "required": false,
+      "mode": "ValueOrExpression"
+    },
     "children": {
       "*": {
         "type": "number",
@@ -41,7 +48,7 @@ This is the complete declaration of `math.max`, as the running system describes 
         "description": "Numeric operand evaluated before calculating the result",
         "required": true,
         "mode": "ExecutableLambda",
-        "cardinality": "TwoOrMore",
+        "cardinality": "OneOrMore",
         "role": "OperandPaired",
         "evaluation": "EvalSelf",
         "projection": "Value"

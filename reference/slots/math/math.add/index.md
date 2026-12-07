@@ -8,6 +8,7 @@ slot_json: "/reference/slots/math/math.add/slot.json"
 
 `math.add` is a slot in the `math` namespace, in Hyperlambda, the language of Magic Cloud. Adds numeric values.
 
+* **Value** (`number`), optional: Base operand the child operands are applied to; omit to use the first child operand as the base
 * **Returns**: Resolves to the sum of the supplied operands
 
 ### Arguments
@@ -34,6 +35,12 @@ This is the complete declaration of `math.add`, as the running system describes 
   "name": "math.add",
   "description": "Adds numeric values",
   "signature": {
+    "input": {
+      "kind": "number",
+      "description": "Base operand the child operands are applied to; omit to use the first child operand as the base",
+      "required": false,
+      "mode": "ValueOrExpression"
+    },
     "children": {
       "*": {
         "type": "number",

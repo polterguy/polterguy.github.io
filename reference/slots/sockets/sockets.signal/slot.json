@@ -1,6 +1,6 @@
 {
   "name": "sockets.signal",
-  "description": "Pushes a SignalR message to clients subscribed to the channel; use to broadcast events from server to browsers",
+  "description": "Pushes a SignalR message to clients; without [roles], [users], [groups] or [clients] it reaches only sockets connected with /sockets?channel=<channel>",
   "signature": {
     "input": {
       "kind": "socket-channel",

@@ -8,6 +8,7 @@ slot_json: "/reference/slots/core/while/slot.json"
 
 `while` is a core slot, one of the keywords of the Hyperlambda language, in Hyperlambda, the language of Magic Cloud. Repeats execution while a condition is true.
 
+* **Value** (`boolean`), optional: Condition to evaluate, used instead of a condition child node
 * **Scope**: provides `while`
 
 ### Arguments
@@ -35,6 +36,12 @@ This is the complete declaration of `while`, as the running system describes it.
   "name": "while",
   "description": "Repeats execution while a condition is true",
   "signature": {
+    "input": {
+      "kind": "boolean",
+      "description": "Condition to evaluate, used instead of a condition child node",
+      "required": false,
+      "mode": "ValueOrExpression"
+    },
     "children": {
       "*": {
         "type": "lambda",

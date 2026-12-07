@@ -8,6 +8,8 @@ slot_json: "/reference/slots/core/else-if/slot.json"
 
 `else-if` is a core slot, one of the keywords of the Hyperlambda language, in Hyperlambda, the language of Magic Cloud. Evaluates the child lambda when its condition is true and no preceding [if]/[else-if] branch matched.
 
+* **Value** (`boolean`), optional: Condition to evaluate, used instead of a condition child node
+
 ### Arguments
 
 Required arguments come first, then the optional ones in the order they are declared.
@@ -37,6 +39,12 @@ This is the complete declaration of `else-if`, as the running system describes i
   "name": "else-if",
   "description": "Evaluates the child lambda when its condition is true and no preceding [if]/[else-if] branch matched",
   "signature": {
+    "input": {
+      "kind": "boolean",
+      "description": "Condition to evaluate, used instead of a condition child node",
+      "required": false,
+      "mode": "ValueOrExpression"
+    },
     "children": {
       "*": {
         "type": "lambda",

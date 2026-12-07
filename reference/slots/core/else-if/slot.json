@@ -2,6 +2,12 @@
   "name": "else-if",
   "description": "Evaluates the child lambda when its condition is true and no preceding [if]/[else-if] branch matched",
   "signature": {
+    "input": {
+      "kind": "boolean",
+      "description": "Condition to evaluate, used instead of a condition child node",
+      "required": false,
+      "mode": "ValueOrExpression"
+    },
     "children": {
       "*": {
         "type": "lambda",

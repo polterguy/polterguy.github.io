@@ -8,6 +8,7 @@ slot_json: "/reference/slots/core/eq/slot.json"
 
 `eq` is a core slot, one of the keywords of the Hyperlambda language, in Hyperlambda, the language of Magic Cloud. Returns true if two operands are equal.
 
+* **Value** (`object`), optional: Left-hand operand, compared against the single child operand; omit to compare two child operands instead
 * **Returns**: Resolves to true if the operands are equal
 
 ### Arguments
@@ -34,6 +35,12 @@ This is the complete declaration of `eq`, as the running system describes it. It
   "name": "eq",
   "description": "Returns true if two operands are equal",
   "signature": {
+    "input": {
+      "kind": "object",
+      "description": "Left-hand operand, compared against the single child operand; omit to compare two child operands instead",
+      "required": false,
+      "mode": "ValueOrExpression"
+    },
     "children": {
       "*": {
         "type": "object",

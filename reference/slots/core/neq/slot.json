@@ -2,6 +2,12 @@
   "name": "neq",
   "description": "Returns true if two operands are not equal",
   "signature": {
+    "input": {
+      "kind": "object",
+      "description": "Left-hand operand, compared against the single child operand; omit to compare two child operands instead",
+      "required": false,
+      "mode": "ValueOrExpression"
+    },
     "children": {
       "*": {
         "type": "object",

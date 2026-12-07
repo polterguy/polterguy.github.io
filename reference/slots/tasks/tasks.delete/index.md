@@ -10,6 +10,14 @@ slot_json: "/reference/slots/tasks/tasks.delete/slot.json"
 
 * **Value** (`task-id`), optional: Task ID to delete
 
+### Arguments
+
+Required arguments come first, then the optional ones in the order they are declared.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `[id]` | string | no | Task ID, used in place of the slot's value. |
+
 ### Guide
 
 [How to use `tasks.delete`](/plugins/magic.lambda.scheduler/tasks.delete/)
@@ -31,6 +39,18 @@ This is the complete declaration of `tasks.delete`, as the running system descri
       "description": "Task ID to delete",
       "required": false,
       "mode": "ValueOrExpression"
+    },
+    "children": {
+      "id": {
+        "type": "string",
+        "kind": "task-id",
+        "description": "Task ID, used in place of the slot's value",
+        "required": false,
+        "mode": "ValueOrExpression",
+        "cardinality": "ZeroOrOne",
+        "role": "Option",
+        "projection": "Value"
+      }
     }
   }
 }

@@ -8,6 +8,7 @@ slot_json: "/reference/slots/math/math.multiply/slot.json"
 
 `math.multiply` is a slot in the `math` namespace, in Hyperlambda, the language of Magic Cloud. Multiplies numeric values.
 
+* **Value** (`number`), optional: Base operand the child operands are applied to; omit to use the first child operand as the base
 * **Returns**: Resolves to the product of the supplied operands
 
 ### Arguments
@@ -34,6 +35,12 @@ This is the complete declaration of `math.multiply`, as the running system descr
   "name": "math.multiply",
   "description": "Multiplies numeric values",
   "signature": {
+    "input": {
+      "kind": "number",
+      "description": "Base operand the child operands are applied to; omit to use the first child operand as the base",
+      "required": false,
+      "mode": "ValueOrExpression"
+    },
     "children": {
       "*": {
         "type": "number",

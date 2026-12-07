@@ -27,8 +27,8 @@ Required arguments come first, then the optional ones in the order they are decl
 | `[table]` / `[join]` / `[as]` | string | no | Optional joined table alias. |
 | `[generate]` | bool | no | Whether to only generate SQL and parameter nodes instead of executing it. Default: `false`. |
 | `[distinct]` | bool | no | Removes duplicate rows from the result set when true. Default: `false`. |
-| `[columns]` | lambda | no | Columns or aggregate expressions to select; omitted or empty means all columns. |
-| `[columns]` / _any node name_ | string | no | Column name or aggregate expression; optional [as] child declares an alias. Can be repeated. |
+| `[columns]` | lambda | no | Columns or function expressions to select; omitted or empty means all columns. |
+| `[columns]` / _any node name_ | string | no | Column name, or an expression of allowed functions such as 'round(avg(price), 2)'; an [as] child, or a trailing 'as alias', declares an alias. Can be repeated. |
 | `[columns]` / _any node name_ / `[as]` | string | no | Column alias. |
 | `[where]` | lambda | no | Optional boolean predicate tree. |
 | `[where]` / `[and]` | lambda | no | Boolean AND group. |
@@ -43,9 +43,9 @@ Required arguments come first, then the optional ones in the order they are decl
 | `[where]` / `[or]` / `[and]` | lambda | no | Boolean AND group. Can be repeated. |
 | `[where]` / `[or]` / `[and]` / _any node name_ | object | yes | Column condition; suffix the name with .eq, .neq, .gt, .gte, .lt, .lte, .like, .ilike, or .in to select an operator. Can be repeated. |
 | `[where]` / `[or]` / `[and]` / _any node name_ / _unnamed child node_ | object | no | Value item used by operators such as .in. |
-| `[group]` | lambda | no | Columns or aggregate expressions to group by. |
-| `[group]` / _any node name_ | string | no | Column name or aggregate expression. Can be repeated. |
-| `[order]` | string | no | Column, comma-separated columns, or aggregate expression to order by. Can be repeated. |
+| `[group]` | lambda | no | Columns or function expressions to group by. |
+| `[group]` / _any node name_ | string | no | Column name, or an expression of allowed functions such as 'lower(name)'. Can be repeated. |
+| `[order]` | string | no | Column, comma-separated columns, or an expression of allowed functions to order by. Can be repeated. |
 | `[order]` / `[direction]` | string | no | Order direction for this specific order node. Default: `asc`. |
 | `[direction]` | string | no | Default order direction. Default: `asc`. |
 | `[limit]` | long | no | Maximum number of rows to return; omitted defaults to 25 and -1 suppresses the generated limit clause. Default: `25`. |

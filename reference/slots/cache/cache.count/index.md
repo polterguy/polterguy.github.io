@@ -11,6 +11,14 @@ slot_json: "/reference/slots/cache/cache.count/slot.json"
 * **Value** (`cache-key`), optional: Optional filter for cache keys
 * **Returns**: Resolves to the number of cached items matching the optional filter
 
+### Arguments
+
+Required arguments come first, then the optional ones in the order they are declared.
+
+| Argument | Type | Required | Description |
+|---|---|---|---|
+| `[filter]` | string | no | Optional cache key filter. |
+
 ### Guide
 
 [How to use `cache.count`](/plugins/magic.lambda.caching/cache.count/)
@@ -32,6 +40,18 @@ This is the complete declaration of `cache.count`, as the running system describ
       "description": "Optional filter for cache keys",
       "required": false,
       "mode": "ValueOrExpression"
+    },
+    "children": {
+      "filter": {
+        "type": "string",
+        "kind": "cache-key",
+        "description": "Optional cache key filter",
+        "required": false,
+        "mode": "ValueOrExpression",
+        "cardinality": "ZeroOrOne",
+        "role": "Option",
+        "projection": "Value"
+      }
     },
     "output": {
       "mode": "Value",

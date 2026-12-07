@@ -8,6 +8,7 @@ slot_json: "/reference/slots/core/get-first-value/slot.json"
 
 `get-first-value` is a core slot, one of the keywords of the Hyperlambda language, in Hyperlambda, the language of Magic Cloud. Returns the first non-null value produced by candidate child nodes.
 
+* **Value**, optional: Value, or expression whose first non-null value is returned; omit to try the candidate child nodes instead
 * **Returns**: Resolves to the first non-null value produced by the candidate child nodes
 
 ### Arguments
@@ -34,6 +35,11 @@ This is the complete declaration of `get-first-value`, as the running system des
   "name": "get-first-value",
   "description": "Returns the first non-null value produced by candidate child nodes",
   "signature": {
+    "input": {
+      "description": "Value, or expression whose first non-null value is returned; omit to try the candidate child nodes instead",
+      "required": false,
+      "mode": "ValueOrExpression"
+    },
     "children": {
       "*": {
         "type": "lambda",

@@ -8,6 +8,7 @@ slot_json: "/reference/slots/core/yield/slot.json"
 
 `yield` is a core slot, one of the keywords of the Hyperlambda language, in Hyperlambda, the language of Magic Cloud. Returns multiple child nodes or evaluated nodes to the caller.
 
+* **Value** (`node-list`), optional: Expression evaluating to the nodes to return; omit to return the literal child nodes instead
 * **Returns**: Returns child nodes to the caller
 
 ### Arguments
@@ -34,6 +35,12 @@ This is the complete declaration of `yield`, as the running system describes it.
   "name": "yield",
   "description": "Returns multiple child nodes or evaluated nodes to the caller",
   "signature": {
+    "input": {
+      "kind": "node-list",
+      "description": "Expression evaluating to the nodes to return; omit to return the literal child nodes instead",
+      "required": false,
+      "mode": "Expression"
+    },
     "children": {
       "*": {
         "type": "lambda",

@@ -1,12 +1,12 @@
 ---
 title: "[math.random]"
-description: "math.random is a slot in the math namespace of Magic Cloud. Returns a random number from optional child-node bounds."
+description: "math.random is a slot in the math namespace of Magic Cloud. Returns a random number, an integer between the [min] and [max] children when [max] is given."
 generated: true
 llms: false
 slot_json: "/reference/slots/math/math.random/slot.json"
 ---
 
-`math.random` is a slot in the `math` namespace, in Hyperlambda, the language of Magic Cloud. Returns a random number from optional child-node bounds.
+`math.random` is a slot in the `math` namespace, in Hyperlambda, the language of Magic Cloud. Returns a random number, an integer between the [min] and [max] children when [max] is given.
 
 * **Returns**: Resolves to a random double, or a random integer when bounds are supplied
 
@@ -37,7 +37,7 @@ This is the complete declaration of `math.random`, as the running system describ
 ```json
 {
   "name": "math.random",
-  "description": "Returns a random number from optional child-node bounds",
+  "description": "Returns a random number, an integer between the [min] and [max] children when [max] is given",
   "signature": {
     "children": {
       "min": {

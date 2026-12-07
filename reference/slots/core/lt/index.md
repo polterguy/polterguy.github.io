@@ -8,6 +8,7 @@ slot_json: "/reference/slots/core/lt/slot.json"
 
 `lt` is a core slot, one of the keywords of the Hyperlambda language, in Hyperlambda, the language of Magic Cloud. Returns true if the first operand is less than the second operand.
 
+* **Value** (`object`), optional: Left-hand operand, compared against the single child operand; omit to compare two child operands instead
 * **Returns**: Resolves to true if the first operand is less than the second operand
 
 ### Arguments
@@ -34,6 +35,12 @@ This is the complete declaration of `lt`, as the running system describes it. It
   "name": "lt",
   "description": "Returns true if the first operand is less than the second operand",
   "signature": {
+    "input": {
+      "kind": "object",
+      "description": "Left-hand operand, compared against the single child operand; omit to compare two child operands instead",
+      "required": false,
+      "mode": "ValueOrExpression"
+    },
     "children": {
       "*": {
         "type": "object",
