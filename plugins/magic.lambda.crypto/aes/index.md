@@ -70,4 +70,4 @@ crypto.aes.decrypt:x:-
 
 ---
 
-[&larr; RSA cryptography with Hyperlambda](/plugins/magic.lambda.crypto/rsa/) | [all of magic.lambda.crypto](/plugins/magic.lambda.crypto/) | [Hyperlambda and cryptography &rarr;](/plugins/magic.lambda.crypto/hyperlambda-and-cryptography/)
+[&larr; Elliptic curve cryptography with Hyperlambda](/plugins/magic.lambda.crypto/elliptic-curve/) | [all of magic.lambda.crypto](/plugins/magic.lambda.crypto/) | [Combining RSA or elliptic curve cryptography with AES &rarr;](/plugins/magic.lambda.crypto/combining-rsa-and-aes-cryptography/)

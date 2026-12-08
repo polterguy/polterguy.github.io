@@ -116,4 +116,4 @@ raw byte array, instead of its base64 encoded equivalent.
 
 ---
 
-[all of magic.lambda.crypto](/plugins/magic.lambda.crypto/) | [Symmetric cryptography using AES &rarr;](/plugins/magic.lambda.crypto/aes/)
+[all of magic.lambda.crypto](/plugins/magic.lambda.crypto/) | [Elliptic curve cryptography with Hyperlambda &rarr;](/plugins/magic.lambda.crypto/elliptic-curve/)

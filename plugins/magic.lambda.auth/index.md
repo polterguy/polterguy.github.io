@@ -1,6 +1,6 @@
 ---
 title: magic.lambda.auth
-moved_anchors: {"how-to-use-authticketcreate": "/plugins/magic.lambda.auth/auth.ticket.create/", "how-to-use-authticketget": "/plugins/magic.lambda.auth/auth.ticket.get/", "how-to-use-authticketin-role": "/plugins/magic.lambda.auth/auth.ticket.in-role/", "how-to-use-authticketrefresh": "/plugins/magic.lambda.auth/auth.ticket.refresh/", "how-to-use-authticketverify": "/plugins/magic.lambda.auth/auth.ticket.verify/", "how-to-use-authtokenread": "/plugins/magic.lambda.auth/auth.token.read/", "rs256-signing-and-authjwks": "/plugins/magic.lambda.auth/rs256-signing-and-auth-jwks/"}
+moved_anchors: {"how-to-use-authticketcreate": "/plugins/magic.lambda.auth/auth.ticket.create/", "how-to-use-authticketget": "/plugins/magic.lambda.auth/auth.ticket.get/", "how-to-use-authticketin-role": "/plugins/magic.lambda.auth/auth.ticket.in-role/", "how-to-use-authticketrefresh": "/plugins/magic.lambda.auth/auth.ticket.refresh/", "how-to-use-authticketverify": "/plugins/magic.lambda.auth/auth.ticket.verify/", "how-to-use-authtokenread": "/plugins/magic.lambda.auth/auth.token.read/", "rs256-and-es256-signing-and-authjwks": "/plugins/magic.lambda.auth/rs256-signing-and-auth-jwks/"}
 ---
 
 The magic.lambda.auth project contains authentication and authorization helper slots for Magic. The project allows you
@@ -12,7 +12,7 @@ to create and consume JWT tokens, to secure your Magic cloudlet. The project con
 * __[\[auth.ticket.verify\]](/plugins/magic.lambda.auth/auth.ticket.verify/)__ - Verifies a JWT token, and that the user is logged in, in addition to (optionally) that he belongs to one of the roles supplied as a comma separated list of roles
 * __[\[auth.ticket.in-role\]](/plugins/magic.lambda.auth/auth.ticket.in-role/)__ - The same as **[auth.ticket.verify]**, but returns true or false, depending upon whether or not user is in any of the roles provided or not
 * __[\[auth.token.verify\]](/plugins/magic.lambda.auth/auth.token.verify/)__ - This slot accepts an external OpenID Connect token, for then to verify its authenticity and returning its email claim.
-* __[\[auth.jwks\]](/plugins/magic.lambda.auth/auth.jwks/)__ - Returns a public JSON Web Key Set for the RSA public key(s) you supply, allowing other systems to verify RS256 tokens created by Magic
+* __[\[auth.jwks\]](/plugins/magic.lambda.auth/auth.jwks/)__ - Returns a public JSON Web Key Set for the RSA or elliptic curve public key(s) you supply, allowing other systems to verify RS256 or ES256 tokens created by Magic
 
 Notice, you will have to modify your `auth:secret` configuration setting, to provide a unique salt for your installation.
 If you don't do this, some adversary can easily reproduce your tokens, and impersonate your users. Example of
@@ -181,4 +181,4 @@ The slot will download well known configurations automatically, in addition to s
 
 ## Topics
 
-* [RS256 signing and [auth.jwks]](/plugins/magic.lambda.auth/rs256-signing-and-auth-jwks/) - By default Magic signs JWT tokens with HS256, using the magic:auth:secret setting.
+* [RS256 and ES256 signing and [auth.jwks]](/plugins/magic.lambda.auth/rs256-signing-and-auth-jwks/) - Signing JWT tokens with RSA or elliptic curve keys instead of the auth secret, verifying them, and publishing your public keys as a JSON Web Key Set.

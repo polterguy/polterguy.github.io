@@ -11,12 +11,28 @@
       "description": "Creating RSA keypairs, signing and verifying the signature of a message, and encrypting and decrypting with RSA, using the cryptography slots of Hyperlambda."
     },
     {
+      "slug": "elliptic-curve",
+      "title": "Elliptic curve cryptography with Hyperlambda",
+      "sections": [
+        "Elliptic curve cryptography"
+      ],
+      "description": "Creating elliptic curve keypairs on P-256, P-384 or P-521, signing and verifying with ECDSA, and encrypting and decrypting with ECIES, using the cryptography slots of Hyperlambda."
+    },
+    {
       "slug": "aes",
       "title": "Symmetric cryptography using AES",
       "sections": [
         "Symmetric cryptography using AES"
       ],
       "description": "Encrypting and decrypting a message with a shared secret using AES, with the cryptography slots of Hyperlambda."
+    },
+    {
+      "slug": "combining-rsa-and-aes-cryptography",
+      "title": "Combining RSA or elliptic curve cryptography with AES",
+      "sections": [
+        "Combining RSA or elliptic curve cryptography with AES"
+      ],
+      "description": "Signing and encrypting a message in one invocation, combining RSA or elliptic curve keys with AES, and the format of the resulting package."
     }
   ]
 }

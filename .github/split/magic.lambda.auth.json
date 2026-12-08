@@ -1,0 +1,12 @@
+{
+  "pages": [
+    {
+      "slug": "rs256-signing-and-auth-jwks",
+      "title": "RS256 and ES256 signing and [auth.jwks]",
+      "sections": [
+        "RS256 and ES256 signing and [auth.jwks]"
+      ],
+      "description": "Signing JWT tokens with RSA or elliptic curve keys instead of the auth secret, verifying them, and publishing your public keys as a JSON Web Key Set."
+    }
+  ]
+}

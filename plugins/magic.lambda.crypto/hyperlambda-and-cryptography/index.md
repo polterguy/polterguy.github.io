@@ -48,4 +48,4 @@ The asymmetric parts of this project is built upon RSA for its public and privat
 
 ---
 
-[&larr; Symmetric cryptography using AES](/plugins/magic.lambda.crypto/aes/) | [all of magic.lambda.crypto](/plugins/magic.lambda.crypto/) | [Combining RSA and AES cryptography &rarr;](/plugins/magic.lambda.crypto/combining-rsa-and-aes-cryptography/)
+[&larr; Combining RSA or elliptic curve cryptography with AES](/plugins/magic.lambda.crypto/combining-rsa-and-aes-cryptography/) | [all of magic.lambda.crypto](/plugins/magic.lambda.crypto/)

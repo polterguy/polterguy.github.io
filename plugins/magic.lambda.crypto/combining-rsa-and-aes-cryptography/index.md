@@ -1,19 +1,23 @@
 ---
-title: "Combining RSA and AES cryptography"
-description: "Combining RSA and AES cryptography - AES and RSA are more useful when combined together."
+title: "Combining RSA or elliptic curve cryptography with AES"
+description: "Signing and encrypting a message in one invocation, combining RSA or elliptic curve keys with AES, and the format of the resulting package."
 generated: true
 ---
 
 This page is part of the [magic.lambda.crypto](/plugins/magic.lambda.crypto/) documentation.
 
-AES and RSA are more useful when combined together. Hence, this project contains the following convenience slots, that combines
-these two cryptography functions together.
+## Combining RSA or elliptic curve cryptography with AES
 
-* __[crypto.encrypt]__ - Encrypts some message using AES + RSA, and signs the message in the process
-* __[crypto.decrypt]__ - Decrypts some message using AES + RSA, optionally verifying a signature in the process
-* __[crypto.sign]__ - Cryptographically signs a message using RSA and creates a package containing both signature, signing key's fingerprint, and the content that was signed
+AES and RSA are more useful when combined together. Hence, this project contains the following convenience slots, that combines
+these two cryptography functions together. Every key argument to these slots can be either an RSA key or an elliptic
+curve key, and the slots figure out which algorithm to use from the key itself. The signing key and the encryption
+key are independent of each other, so you can for instance sign with an RSA key and encrypt for an elliptic curve key.
+
+* __[crypto.encrypt]__ - Encrypts some message using AES + RSA or elliptic curve, and signs the message in the process
+* __[crypto.decrypt]__ - Decrypts some message using AES + RSA or elliptic curve, optionally verifying a signature in the process
+* __[crypto.sign]__ - Cryptographically signs a message using RSA or ECDSA and creates a package containing both signature, signing key's fingerprint, and the content that was signed
 * __[crypto.verify]__ - The opposite of the above, that verifies the integrity of a package created with **[crypto.sign]**
-* __[crypto.get-key]__ - Returns the fingerprint of the RSA key that was used to encrypt some message using **[crypto.encrypt]** or sign some message using **[crypto.sign]**
+* __[crypto.get-key]__ - Returns the fingerprint of the key that was used to encrypt some message using **[crypto.encrypt]** or sign some message using **[crypto.sign]**
 
 The **[crypto.encrypt]** slot requires some message/content, a signing key, an encryption key, and your signing
 key's fingerprint. This slot will first cryptographically sign your message using the private key. Then it
@@ -23,11 +27,11 @@ and the cryptography key into the package. Below is an example.
 ```
 // Recipient's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Sender's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Encrypting some message.
 crypto.encrypt:Some super secret message
@@ -41,10 +45,33 @@ crypto.decrypt:x:-
    verify-key:x:././*/crypto.rsa.create-key/[1,2]/*/public
 ```
 
-**Notice** - We're using only 512 bit strength in the above example. Make sure you (at least) use
-2048, preferably 4096 in real world usage. The **[crypto.encrypt]** slot can also optionally handle
+The same works with elliptic curve keys, and you can mix the two, since the slots look at each key to decide
+which algorithm to use. Below the recipient has an elliptic curve key, while the sender signs with RSA.
+
+```
+// Recipient's elliptic curve key.
+crypto.ec.create-key
+
+// Sender's RSA key.
+crypto.rsa.create-key
+   strength:2048
+
+// Encrypting some message for the elliptic curve key, signing it with the RSA key.
+crypto.encrypt:Some super secret message
+   encryption-key:x:@crypto.ec.create-key/*/public
+   signing-key:x:@crypto.rsa.create-key/*/private
+   signing-key-fingerprint:x:@crypto.rsa.create-key/*/fingerprint
+
+// Decrypting with the elliptic curve key, verifying with the RSA key.
+crypto.decrypt:x:-
+   decryption-key:x:@crypto.ec.create-key/*/private
+   verify-key:x:@crypto.rsa.create-key/*/public
+```
+
+**Notice** - Use at least 2048 bit RSA keys in real world usage, preferably 4096. **[crypto.rsa.create-key]**
+refuses a **[strength]** below 1024 or above 4096 bits. The **[crypto.encrypt]** slot can also optionally handle
 a **[seed]** argument, which will seed the CSRNG that's used to generate a symmetric AES encryption
-key. To understand what occurs in the above Hyperlambda example, let's walk through it step by step,
+key, or the ephemeral key pair if the recipient's key is an elliptic curve key. To understand what occurs in the above Hyperlambda example, let's walk through it step by step,
 starting from the **[crypto.encrypt]** invocation.
 
 1. The message _"Some super secret message"_ is first cryptographically signed using the private **[signing-key]**
@@ -65,11 +92,11 @@ package.
 ```
 // Recipient's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Sender's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Encrypting some message.
 crypto.encrypt:Some super secret message
@@ -106,10 +133,7 @@ perspective it's normally *two* steps to both decrypt and verify the integrity o
 the message originated from, and you've already loaded the correct public key to verify the signature of
 the message.
 
-**Notice** - We're using only 512 bit strength in the above example. Make sure you (at least) use
-2048, preferably 4096 in real world usage.
-
-## The encryption format
+### The encryption format
 
 The encrypted package has the following format.
 
@@ -129,6 +153,11 @@ to the recipient. The final encryption package has a structure as follows.
 
 Hence, only when *both* of the above lists are done, you have a final encryption package to send
 to some recipient.
+
+If the recipient's key is an elliptic curve key, item 2 is the length of the ephemeral public key, and item 3
+is the ephemeral public key the AES key is derived from using ECDH and HKDF-SHA256, as described for
+**[crypto.ec.encrypt]**. If the signing key is an elliptic curve key, the signature is an ECDSA signature.
+The layout is otherwise identical, and existing RSA packages are unaffected.
 
 The other party can retrieve the encryption key used for encrypting the package, using for instance
 the **[crypto.get-key]** slot on the package. Then the receiver can use his private RSA key to decrypt
@@ -153,4 +182,4 @@ encryption key was encrypted with.
 
 ---
 
-[&larr; Hyperlambda and cryptography](/plugins/magic.lambda.crypto/hyperlambda-and-cryptography/) | [all of magic.lambda.crypto](/plugins/magic.lambda.crypto/)
+[&larr; Symmetric cryptography using AES](/plugins/magic.lambda.crypto/aes/) | [all of magic.lambda.crypto](/plugins/magic.lambda.crypto/) | [Hyperlambda and cryptography &rarr;](/plugins/magic.lambda.crypto/hyperlambda-and-cryptography/)
