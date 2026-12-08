@@ -6535,7 +6535,7 @@ to create and consume JWT tokens, to secure your Magic cloudlet. The project con
 * __[\[auth.ticket.verify\]](https://docs.ainiro.io/plugins/magic.lambda.auth/auth.ticket.verify/)__ - Verifies a JWT token, and that the user is logged in, in addition to (optionally) that he belongs to one of the roles supplied as a comma separated list of roles
 * __[\[auth.ticket.in-role\]](https://docs.ainiro.io/plugins/magic.lambda.auth/auth.ticket.in-role/)__ - The same as **[auth.ticket.verify]**, but returns true or false, depending upon whether or not user is in any of the roles provided or not
 * __[\[auth.token.verify\]](https://docs.ainiro.io/plugins/magic.lambda.auth/auth.token.verify/)__ - This slot accepts an external OpenID Connect token, for then to verify its authenticity and returning its email claim.
-* __[\[auth.jwks\]](https://docs.ainiro.io/plugins/magic.lambda.auth/auth.jwks/)__ - Returns a public JSON Web Key Set for the RSA public key(s) you supply, allowing other systems to verify RS256 tokens created by Magic
+* __[\[auth.jwks\]](https://docs.ainiro.io/plugins/magic.lambda.auth/auth.jwks/)__ - Returns a public JSON Web Key Set for the RSA or elliptic curve public key(s) you supply, allowing other systems to verify RS256 or ES256 tokens created by Magic
 
 Notice, you will have to modify your `auth:secret` configuration setting, to provide a unique salt for your installation.
 If you don't do this, some adversary can easily reproduce your tokens, and impersonate your users. Example of
@@ -6704,15 +6704,50 @@ The slot will download well known configurations automatically, in addition to s
 
 ## Topics
 
-* [RS256 signing and [auth.jwks]](https://docs.ainiro.io/plugins/magic.lambda.auth/rs256-signing-and-auth-jwks/) - By default Magic signs JWT tokens with HS256, using the magic:auth:secret setting.
+* [RS256 and ES256 signing and [auth.jwks]](https://docs.ainiro.io/plugins/magic.lambda.auth/rs256-signing-and-auth-jwks/) - Signing JWT tokens with RSA or elliptic curve keys instead of the auth secret, verifying them, and publishing your public keys as a JSON Web Key Set.
 
 
 # How to use [auth.jwks]
 
 URL: https://docs.ainiro.io/plugins/magic.lambda.auth/auth.jwks/
-Description: How to use [auth.jwks] - To allow other systems to verify your tokens, you can return a standard JWKS document from an endpoint of your own, by passing one or more public keys into [auth.jwks].
+Description: How to use [auth.jwks] - By default Magic signs JWT tokens with HS256, using the magic:auth:secret setting.
 
 The reference page of [`auth.jwks`](https://docs.ainiro.io/reference/slots/auth/auth.jwks/) has its arguments, constraints and declaration.
+
+By default Magic signs JWT tokens with HS256, using the `magic:auth:secret` setting. This means anybody who can verify
+a token can also create one. If other systems need to verify your tokens, or you need different keys for different
+apps, you can sign tokens with RS256 by passing an RSA private key of at least 2048 bits into **[auth.ticket.create]**,
+or with ES256 by passing a P-256 elliptic curve private key. P-384 and P-521 keys sign with ES384 and ES512, since each ES
+algorithm belongs to one curve, and keys on any other curve are refused. Keys can be PEM encoded, or DER encoded as base64
+or `byte[]`, which is what **[crypto.rsa.create-key]** and **[crypto.ec.create-key]** return.
+
+Magic never reads these keys from configuration. You load them yourself, using whatever logic you want to, from a file,
+a database, an environment variable, etc. This allows you to have any number of keys in one cloudlet, for instance one
+per app.
+
+```
+// Your own logic loading the private key belonging to the app.
+.private-key
+set-value:x:-
+   io.file.load:/etc/keys/my-app.private.pem
+
+auth.ticket.create
+   username:foo
+   roles
+      .:admin
+   private-key:x:@.private-key
+```
+
+The algorithm follows from the key, and the token's `kid` header is the RFC 7638 thumbprint of the public key. To verify
+such a token you pass the public key into **[auth.token.read]**, at which point it ONLY accepts tokens signed by that key
+pair using the key's own algorithm, and refuses tokens signed with the auth secret, with another key, or with any other
+algorithm.
+
+```
+auth.token.read:x:@.token
+   roles:admin
+   public-key:x:@.public-key
+```
 
 To allow other systems to verify your tokens, you can return a standard JWKS document from an endpoint of your own,
 by passing one or more public keys into **[auth.jwks]**.
@@ -6722,6 +6757,17 @@ auth.jwks
    public-key:x:@.public-key-app-1
    public-key:x:@.public-key-app-2
 ```
+
+The above returns a **[keys]** node with one child per unique key, having **[kty]**, **[use]**, **[alg]**, **[kid]**,
+and **[n]** and **[e]** for RSA keys, or **[crv]**, **[x]** and **[y]** for elliptic curve keys. RSA and elliptic curve
+keys can be mixed in one key set. If you pass in a private key, only its public half is returned. Any argument other than **[public-key]** throws, so pass a private key as the value of **[public-key]**. Notice the following.
+
+* Without a **[private-key]** or **[public-key]** everything works exactly as before, using HS256 and the auth secret
+* If you pass in **[private-key]** or **[public-key]** and it has no value, for instance because your expression found no key, the slot throws instead of falling back to the auth secret
+* The JWT bearer middleware that authenticates HTTP requests is NOT changed, and only accepts HS256 tokens signed with the auth secret. An RS256 or ES256 token is verified explicitly using **[auth.token.read]**
+* **[auth.ticket.refresh]** refreshes HS256 tokens only, and **[auth.token.read]** only checks roles, it does not return the token's claims. RS256 and ES256 tokens are intended to be verified by other systems using your JWKS
+* Tokens carry no issuer or audience by default. If several apps share one key, add your own claims and check them
+* Rotating a key is up to you. Publish both the old and the new public key in your JWKS while tokens signed by the old key are still valid
 
 
 # How to use [auth.ticket.create]
@@ -6860,17 +6906,21 @@ auth.token.verify
 The slot will download well known configurations automatically, in addition to signing keys, which it will use to verify the token. Notice, the slot will accept all issuers by default, but it will return the issuer as **[issuer]** allowing you to check in your code if you trust the issuer or not after having invoked the slot before you generate an application specific token to return to the client.
 
 
-# RS256 signing and [auth.jwks]
+# RS256 and ES256 signing and [auth.jwks]
 
 URL: https://docs.ainiro.io/plugins/magic.lambda.auth/rs256-signing-and-auth-jwks/
-Description: RS256 signing and [auth.jwks] - By default Magic signs JWT tokens with HS256, using the magic:auth:secret setting.
+Description: Signing JWT tokens with RSA or elliptic curve keys instead of the auth secret, verifying them, and publishing your public keys as a JSON Web Key Set.
 
 This page is part of the [magic.lambda.auth](https://docs.ainiro.io/plugins/magic.lambda.auth/) documentation.
 
+## RS256 and ES256 signing and [auth.jwks]
+
 By default Magic signs JWT tokens with HS256, using the `magic:auth:secret` setting. This means anybody who can verify
 a token can also create one. If other systems need to verify your tokens, or you need different keys for different
-apps, you can sign tokens with RS256 by passing an RSA private key of at least 2048 bits into **[auth.ticket.create]**.
-Keys can be PEM encoded, or DER encoded as base64 or `byte[]`, which is what **[crypto.rsa.create-key]** returns.
+apps, you can sign tokens with RS256 by passing an RSA private key of at least 2048 bits into **[auth.ticket.create]**,
+or with ES256 by passing a P-256 elliptic curve private key. P-384 and P-521 keys sign with ES384 and ES512, since each ES
+algorithm belongs to one curve, and keys on any other curve are refused. Keys can be PEM encoded, or DER encoded as base64
+or `byte[]`, which is what **[crypto.rsa.create-key]** and **[crypto.ec.create-key]** return.
 
 Magic never reads these keys from configuration. You load them yourself, using whatever logic you want to, from a file,
 a database, an environment variable, etc. This allows you to have any number of keys in one cloudlet, for instance one
@@ -6889,9 +6939,10 @@ auth.ticket.create
    private-key:x:@.private-key
 ```
 
-The token is signed with RS256, and its `kid` header is the RFC 7638 thumbprint of the public key. To verify such a
-token you pass the public key into **[auth.token.read]**, at which point it ONLY accepts RS256 tokens signed by that
-key pair, and refuses tokens signed with the auth secret, with another key, or with any other algorithm.
+The algorithm follows from the key, and the token's `kid` header is the RFC 7638 thumbprint of the public key. To verify
+such a token you pass the public key into **[auth.token.read]**, at which point it ONLY accepts tokens signed by that key
+pair using the key's own algorithm, and refuses tokens signed with the auth secret, with another key, or with any other
+algorithm.
 
 ```
 auth.token.read:x:@.token
@@ -6909,12 +6960,13 @@ auth.jwks
 ```
 
 The above returns a **[keys]** node with one child per unique key, having **[kty]**, **[use]**, **[alg]**, **[kid]**,
-**[n]** and **[e]**. If you pass in a private key, only its public half is returned. Any argument other than **[public-key]** throws, so pass a private key as the value of **[public-key]**. Notice the following.
+and **[n]** and **[e]** for RSA keys, or **[crv]**, **[x]** and **[y]** for elliptic curve keys. RSA and elliptic curve
+keys can be mixed in one key set. If you pass in a private key, only its public half is returned. Any argument other than **[public-key]** throws, so pass a private key as the value of **[public-key]**. Notice the following.
 
 * Without a **[private-key]** or **[public-key]** everything works exactly as before, using HS256 and the auth secret
 * If you pass in **[private-key]** or **[public-key]** and it has no value, for instance because your expression found no key, the slot throws instead of falling back to the auth secret
-* The JWT bearer middleware that authenticates HTTP requests is NOT changed, and only accepts HS256 tokens signed with the auth secret. An RS256 token is verified explicitly using **[auth.token.read]**
-* **[auth.ticket.refresh]** refreshes HS256 tokens only, and **[auth.token.read]** only checks roles, it does not return the token's claims. RS256 tokens are intended to be verified by other systems using your JWKS
+* The JWT bearer middleware that authenticates HTTP requests is NOT changed, and only accepts HS256 tokens signed with the auth secret. An RS256 or ES256 token is verified explicitly using **[auth.token.read]**
+* **[auth.ticket.refresh]** refreshes HS256 tokens only, and **[auth.token.read]** only checks roles, it does not return the token's claims. RS256 and ES256 tokens are intended to be verified by other systems using your JWKS
 * Tokens carry no issuer or audience by default. If several apps share one key, add your own claims and check them
 * Rotating a key is up to you. Publish both the old and the new public key in your JWKS while tokens signed by the old key are still valid
 
@@ -7257,6 +7309,11 @@ cryptographically hashing files and payloads, etc. More specifically this projec
 * __[\[crypto.rsa.decrypt\]](https://docs.ainiro.io/plugins/magic.lambda.crypto/crypto.rsa.decrypt/)__ - RSA decrypts a message
 * __[\[crypto.rsa.sign\]](https://docs.ainiro.io/plugins/magic.lambda.crypto/crypto.rsa.sign/)__ - Cryptographically signs a message
 * __[\[crypto.rsa.verify\]](https://docs.ainiro.io/plugins/magic.lambda.crypto/crypto.rsa.verify/)__ - Verifies a cryptographic signature of some message
+* __[crypto.ec.create-key]__ - Creates a new elliptic curve keypair
+* __[crypto.ec.encrypt]__ - Encrypts a message for an elliptic curve public key using ECIES
+* __[crypto.ec.decrypt]__ - Decrypts a message encrypted with **[crypto.ec.encrypt]**
+* __[crypto.ec.sign]__ - Cryptographically signs a message using ECDSA
+* __[crypto.ec.verify]__ - Verifies an ECDSA signature of some message
 * __[\[crypto.aes.encrypt\]](https://docs.ainiro.io/plugins/magic.lambda.crypto/crypto.aes.encrypt/)__ - AES encrypts a message
 * __[\[crypto.aes.decrypt\]](https://docs.ainiro.io/plugins/magic.lambda.crypto/crypto.aes.decrypt/)__ - AES decrypts a message
 * __[\[crypto.fingerprint\]](https://docs.ainiro.io/plugins/magic.lambda.crypto/crypto.fingerprint/)__ - Creates a fingerprint of something
@@ -7308,9 +7365,10 @@ passswords into your Magic database.
 ## Topics
 
 * [RSA cryptography with Hyperlambda](https://docs.ainiro.io/plugins/magic.lambda.crypto/rsa/) - Creating RSA keypairs, signing and verifying the signature of a message, and encrypting and decrypting with RSA, using the cryptography slots of Hyperlambda.
+* [Elliptic curve cryptography with Hyperlambda](https://docs.ainiro.io/plugins/magic.lambda.crypto/elliptic-curve/) - Creating elliptic curve keypairs on P-256, P-384 or P-521, signing and verifying with ECDSA, and encrypting and decrypting with ECIES, using the cryptography slots of Hyperlambda.
 * [Symmetric cryptography using AES](https://docs.ainiro.io/plugins/magic.lambda.crypto/aes/) - Encrypting and decrypting a message with a shared secret using AES, with the cryptography slots of Hyperlambda.
+* [Combining RSA or elliptic curve cryptography with AES](https://docs.ainiro.io/plugins/magic.lambda.crypto/combining-rsa-and-aes-cryptography/) - Signing and encrypting a message in one invocation, combining RSA or elliptic curve keys with AES, and the format of the resulting package.
 * [Hyperlambda and cryptography](https://docs.ainiro.io/plugins/magic.lambda.crypto/hyperlambda-and-cryptography/) - The magic.lambda.crypto project supports several cryptographic functions, but first a bit of cryptography theory.
-* [Combining RSA and AES cryptography](https://docs.ainiro.io/plugins/magic.lambda.crypto/combining-rsa-and-aes-cryptography/) - AES and RSA are more useful when combined together.
 
 
 # Symmetric cryptography using AES
@@ -7384,24 +7442,28 @@ crypto.aes.decrypt:x:-
 
 ---
 
-[&larr; RSA cryptography with Hyperlambda](https://docs.ainiro.io/plugins/magic.lambda.crypto/rsa/) | [all of magic.lambda.crypto](https://docs.ainiro.io/plugins/magic.lambda.crypto/) | [Hyperlambda and cryptography &rarr;](https://docs.ainiro.io/plugins/magic.lambda.crypto/hyperlambda-and-cryptography/)
+[&larr; Elliptic curve cryptography with Hyperlambda](https://docs.ainiro.io/plugins/magic.lambda.crypto/elliptic-curve/) | [all of magic.lambda.crypto](https://docs.ainiro.io/plugins/magic.lambda.crypto/) | [Combining RSA or elliptic curve cryptography with AES &rarr;](https://docs.ainiro.io/plugins/magic.lambda.crypto/combining-rsa-and-aes-cryptography/)
 
 
-# Combining RSA and AES cryptography
+# Combining RSA or elliptic curve cryptography with AES
 
 URL: https://docs.ainiro.io/plugins/magic.lambda.crypto/combining-rsa-and-aes-cryptography/
-Description: Combining RSA and AES cryptography - AES and RSA are more useful when combined together.
+Description: Signing and encrypting a message in one invocation, combining RSA or elliptic curve keys with AES, and the format of the resulting package.
 
 This page is part of the [magic.lambda.crypto](https://docs.ainiro.io/plugins/magic.lambda.crypto/) documentation.
 
-AES and RSA are more useful when combined together. Hence, this project contains the following convenience slots, that combines
-these two cryptography functions together.
+## Combining RSA or elliptic curve cryptography with AES
 
-* __[crypto.encrypt]__ - Encrypts some message using AES + RSA, and signs the message in the process
-* __[crypto.decrypt]__ - Decrypts some message using AES + RSA, optionally verifying a signature in the process
-* __[crypto.sign]__ - Cryptographically signs a message using RSA and creates a package containing both signature, signing key's fingerprint, and the content that was signed
+AES and RSA are more useful when combined together. Hence, this project contains the following convenience slots, that combines
+these two cryptography functions together. Every key argument to these slots can be either an RSA key or an elliptic
+curve key, and the slots figure out which algorithm to use from the key itself. The signing key and the encryption
+key are independent of each other, so you can for instance sign with an RSA key and encrypt for an elliptic curve key.
+
+* __[crypto.encrypt]__ - Encrypts some message using AES + RSA or elliptic curve, and signs the message in the process
+* __[crypto.decrypt]__ - Decrypts some message using AES + RSA or elliptic curve, optionally verifying a signature in the process
+* __[crypto.sign]__ - Cryptographically signs a message using RSA or ECDSA and creates a package containing both signature, signing key's fingerprint, and the content that was signed
 * __[crypto.verify]__ - The opposite of the above, that verifies the integrity of a package created with **[crypto.sign]**
-* __[crypto.get-key]__ - Returns the fingerprint of the RSA key that was used to encrypt some message using **[crypto.encrypt]** or sign some message using **[crypto.sign]**
+* __[crypto.get-key]__ - Returns the fingerprint of the key that was used to encrypt some message using **[crypto.encrypt]** or sign some message using **[crypto.sign]**
 
 The **[crypto.encrypt]** slot requires some message/content, a signing key, an encryption key, and your signing
 key's fingerprint. This slot will first cryptographically sign your message using the private key. Then it
@@ -7411,11 +7473,11 @@ and the cryptography key into the package. Below is an example.
 ```
 // Recipient's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Sender's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Encrypting some message.
 crypto.encrypt:Some super secret message
@@ -7429,10 +7491,33 @@ crypto.decrypt:x:-
    verify-key:x:././*/crypto.rsa.create-key/[1,2]/*/public
 ```
 
-**Notice** - We're using only 512 bit strength in the above example. Make sure you (at least) use
-2048, preferably 4096 in real world usage. The **[crypto.encrypt]** slot can also optionally handle
+The same works with elliptic curve keys, and you can mix the two, since the slots look at each key to decide
+which algorithm to use. Below the recipient has an elliptic curve key, while the sender signs with RSA.
+
+```
+// Recipient's elliptic curve key.
+crypto.ec.create-key
+
+// Sender's RSA key.
+crypto.rsa.create-key
+   strength:2048
+
+// Encrypting some message for the elliptic curve key, signing it with the RSA key.
+crypto.encrypt:Some super secret message
+   encryption-key:x:@crypto.ec.create-key/*/public
+   signing-key:x:@crypto.rsa.create-key/*/private
+   signing-key-fingerprint:x:@crypto.rsa.create-key/*/fingerprint
+
+// Decrypting with the elliptic curve key, verifying with the RSA key.
+crypto.decrypt:x:-
+   decryption-key:x:@crypto.ec.create-key/*/private
+   verify-key:x:@crypto.rsa.create-key/*/public
+```
+
+**Notice** - Use at least 2048 bit RSA keys in real world usage, preferably 4096. **[crypto.rsa.create-key]**
+refuses a **[strength]** below 1024 or above 4096 bits. The **[crypto.encrypt]** slot can also optionally handle
 a **[seed]** argument, which will seed the CSRNG that's used to generate a symmetric AES encryption
-key. To understand what occurs in the above Hyperlambda example, let's walk through it step by step,
+key, or the ephemeral key pair if the recipient's key is an elliptic curve key. To understand what occurs in the above Hyperlambda example, let's walk through it step by step,
 starting from the **[crypto.encrypt]** invocation.
 
 1. The message _"Some super secret message"_ is first cryptographically signed using the private **[signing-key]**
@@ -7453,11 +7538,11 @@ package.
 ```
 // Recipient's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Sender's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Encrypting some message.
 crypto.encrypt:Some super secret message
@@ -7494,10 +7579,7 @@ perspective it's normally *two* steps to both decrypt and verify the integrity o
 the message originated from, and you've already loaded the correct public key to verify the signature of
 the message.
 
-**Notice** - We're using only 512 bit strength in the above example. Make sure you (at least) use
-2048, preferably 4096 in real world usage.
-
-## The encryption format
+### The encryption format
 
 The encrypted package has the following format.
 
@@ -7517,6 +7599,11 @@ to the recipient. The final encryption package has a structure as follows.
 
 Hence, only when *both* of the above lists are done, you have a final encryption package to send
 to some recipient.
+
+If the recipient's key is an elliptic curve key, item 2 is the length of the ephemeral public key, and item 3
+is the ephemeral public key the AES key is derived from using ECDH and HKDF-SHA256, as described for
+**[crypto.ec.encrypt]**. If the signing key is an elliptic curve key, the signature is an ECDSA signature.
+The layout is otherwise identical, and existing RSA packages are unaffected.
 
 The other party can retrieve the encryption key used for encrypting the package, using for instance
 the **[crypto.get-key]** slot on the package. Then the receiver can use his private RSA key to decrypt
@@ -7541,7 +7628,7 @@ encryption key was encrypted with.
 
 ---
 
-[&larr; Hyperlambda and cryptography](https://docs.ainiro.io/plugins/magic.lambda.crypto/hyperlambda-and-cryptography/) | [all of magic.lambda.crypto](https://docs.ainiro.io/plugins/magic.lambda.crypto/)
+[&larr; Symmetric cryptography using AES](https://docs.ainiro.io/plugins/magic.lambda.crypto/aes/) | [all of magic.lambda.crypto](https://docs.ainiro.io/plugins/magic.lambda.crypto/) | [Hyperlambda and cryptography &rarr;](https://docs.ainiro.io/plugins/magic.lambda.crypto/hyperlambda-and-cryptography/)
 
 
 # How to use [crypto.aes.decrypt]
@@ -7683,10 +7770,21 @@ crypto.aes.decrypt:x:-
 # How to use [crypto.decrypt]
 
 URL: https://docs.ainiro.io/plugins/magic.lambda.crypto/crypto.decrypt/
-Description: How to use [crypto.decrypt] - The [crypto.encrypt] slot requires some message/content, a signing key, an encryption key, and your signing key's fingerprint.
+Description: How to use [crypto.decrypt] - AES and RSA are more useful when combined together.
 
 The reference page of [`crypto.decrypt`](https://docs.ainiro.io/reference/slots/crypto/crypto.decrypt/) has its arguments, constraints and declaration.
 
+AES and RSA are more useful when combined together. Hence, this project contains the following convenience slots, that combines
+these two cryptography functions together. Every key argument to these slots can be either an RSA key or an elliptic
+curve key, and the slots figure out which algorithm to use from the key itself. The signing key and the encryption
+key are independent of each other, so you can for instance sign with an RSA key and encrypt for an elliptic curve key.
+
+* __[crypto.encrypt]__ - Encrypts some message using AES + RSA or elliptic curve, and signs the message in the process
+* __[crypto.decrypt]__ - Decrypts some message using AES + RSA or elliptic curve, optionally verifying a signature in the process
+* __[crypto.sign]__ - Cryptographically signs a message using RSA or ECDSA and creates a package containing both signature, signing key's fingerprint, and the content that was signed
+* __[crypto.verify]__ - The opposite of the above, that verifies the integrity of a package created with **[crypto.sign]**
+* __[crypto.get-key]__ - Returns the fingerprint of the key that was used to encrypt some message using **[crypto.encrypt]** or sign some message using **[crypto.sign]**
+
 The **[crypto.encrypt]** slot requires some message/content, a signing key, an encryption key, and your signing
 key's fingerprint. This slot will first cryptographically sign your message using the private key. Then it
 will use the public key supplied to encrypt the message, while injecting the fingerprint for the signing key
@@ -7695,11 +7793,11 @@ and the cryptography key into the package. Below is an example.
 ```
 // Recipient's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Sender's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Encrypting some message.
 crypto.encrypt:Some super secret message
@@ -7713,63 +7811,40 @@ crypto.decrypt:x:-
    verify-key:x:././*/crypto.rsa.create-key/[1,2]/*/public
 ```
 
-
-# How to use [crypto.encrypt]
-
-URL: https://docs.ainiro.io/plugins/magic.lambda.crypto/crypto.encrypt/
-Description: How to use [crypto.encrypt] - The [crypto.encrypt] slot requires some message/content, a signing key, an encryption key, and your signing key's fingerprint.
-
-The reference page of [`crypto.encrypt`](https://docs.ainiro.io/reference/slots/crypto/crypto.encrypt/) has its arguments, constraints and declaration.
-
-The **[crypto.encrypt]** slot requires some message/content, a signing key, an encryption key, and your signing
-key's fingerprint. This slot will first cryptographically sign your message using the private key. Then it
-will use the public key supplied to encrypt the message, while injecting the fingerprint for the signing key
-and the cryptography key into the package. Below is an example.
+The same works with elliptic curve keys, and you can mix the two, since the slots look at each key to decide
+which algorithm to use. Below the recipient has an elliptic curve key, while the sender signs with RSA.
 
 ```
-// Recipient's key.
-crypto.rsa.create-key
-   strength:512
+// Recipient's elliptic curve key.
+crypto.ec.create-key
 
-// Sender's key.
+// Sender's RSA key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
-// Encrypting some message.
+// Encrypting some message for the elliptic curve key, signing it with the RSA key.
 crypto.encrypt:Some super secret message
-   encryption-key:x:././*/crypto.rsa.create-key/[0,1]/*/public
-   signing-key:x:././*/crypto.rsa.create-key/[1,2]/*/private
-   signing-key-fingerprint:x:././*/crypto.rsa.create-key/[1,2]/*/fingerprint
+   encryption-key:x:@crypto.ec.create-key/*/public
+   signing-key:x:@crypto.rsa.create-key/*/private
+   signing-key-fingerprint:x:@crypto.rsa.create-key/*/fingerprint
 
-// Decrypting the above encrypted message.
+// Decrypting with the elliptic curve key, verifying with the RSA key.
 crypto.decrypt:x:-
-   decryption-key:x:././*/crypto.rsa.create-key/[0,1]/*/private
-   verify-key:x:././*/crypto.rsa.create-key/[1,2]/*/public
+   decryption-key:x:@crypto.ec.create-key/*/private
+   verify-key:x:@crypto.rsa.create-key/*/public
 ```
 
+**Notice** - Use at least 2048 bit RSA keys in real world usage, preferably 4096. **[crypto.rsa.create-key]**
+refuses a **[strength]** below 1024 or above 4096 bits. The **[crypto.encrypt]** slot can also optionally handle
+a **[seed]** argument, which will seed the CSRNG that's used to generate a symmetric AES encryption
+key, or the ephemeral key pair if the recipient's key is an elliptic curve key. To understand what occurs in the above Hyperlambda example, let's walk through it step by step,
+starting from the **[crypto.encrypt]** invocation.
 
-# How to use [crypto.fingerprint]
-
-URL: https://docs.ainiro.io/plugins/magic.lambda.crypto/crypto.fingerprint/
-Description: How to use [crypto.fingerprint] - This slot returns the SHA256 fingerprint of its input, formatted as colon separated hexadecimal, which is what you use to identify a public key.
-
-The reference page of [`crypto.fingerprint`](https://docs.ainiro.io/reference/slots/crypto/crypto.fingerprint/) has its arguments, constraints and declaration.
-
-This slot returns the SHA256 fingerprint of its input, formatted as colon separated hexadecimal, which is what you use to identify a public key. Below is an example, fingerprinting a newly created public key.
-
-```
-crypto.rsa.create-key
-   strength:512
-crypto.fingerprint:x:@crypto.rsa.create-key/*/public
-```
-
-
-# How to use [crypto.get-key]
-
-URL: https://docs.ainiro.io/plugins/magic.lambda.crypto/crypto.get-key/
-Description: How to use [crypto.get-key] - Hence, the only thing that is in plain sight in the above encrypted message, is the fingerprint of the public key that was used to encrypt the message.
-
-The reference page of [`crypto.get-key`](https://docs.ainiro.io/reference/slots/crypto/crypto.get-key/) has its arguments, constraints and declaration.
+1. The message _"Some super secret message"_ is first cryptographically signed using the private **[signing-key]**
+2. The signed message is then AES encrypted using a CSRNG generated random key
+3. The AES key from the above is then encrypted using the **[encryption-key]**, that's assumed to be the recipient's public key
+4. The signing key's fingerprint is stored inside of the encrypted content, such that when the message is decrypted, the other party can verify that the signature originated from some trusted party
+5. The encryption key's fingerprint is stored as bytes, prepended before the encrypted message, which allows the other party to retrieve the correct decryption key, according to what encryption key the caller encrypted the message with. To retrieve a cryptography operation key fingerprint, you can use **[crypto.get-key]**
 
 Hence, the *only* thing that is in plain sight in the above encrypted message, is the fingerprint of the public
 key that was used to encrypt the message. Only after the message is decrypted, the signature for the message
@@ -7783,11 +7858,11 @@ package.
 ```
 // Recipient's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Sender's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Encrypting some message.
 crypto.encrypt:Some super secret message
@@ -7808,6 +7883,444 @@ crypto.decrypt:x:-
 crypto.verify:x:@crypto.decrypt
    public-key:x:././*/crypto.rsa.create-key/[1,2]/*/public
 ```
+
+Only after the message is verified, the actual content of the message is possible to read, as the
+value of the **[crypto.verify]** slot - Unless you pass in a **[verify-key]** during the invocation
+to **[crypto.decrypt]**, at which point that key will be used to verify the signature of the message,
+after the package has been decrypted.
+If the above invocation to **[crypto.verify]** does not throw an exception, we know for a fact that
+the message was cryptographically signed with the private key that matches its **[public-key]** argument.
+Normally the fingerprint of the sender's key is asssociated with some sort of _"authorization object"_
+to elevate the rights of the user, only *after* having verified the message originated from a trusted
+party.
+
+Hence, from the caller's perspective it's *one* invocation to encrypt and sign a message. From the receiver's
+perspective it's normally *two* steps to both decrypt and verify the integrity of a message, unless you know who
+the message originated from, and you've already loaded the correct public key to verify the signature of
+the message.
+
+## The encryption format
+
+The encrypted package has the following format.
+
+1. Signing key's fingerprint in SHA256 `byte[]` format, 32 bytes long
+2. The length of the signature as `int`, 4 bytes long
+3. The actual signature of the message
+4. The content of the message in UTF encoded `byte[]` format
+
+Afterwards the result from the above steps is encrypted using AES, with a random generated session key 
+that is 32 bytes long. And another package is created, which is the final package, intended for being sent
+to the recipient. The final encryption package has a structure as follows.
+
+1. Encryption key's fingerprint in SHA256 `byte[]` format, 32 bytes long
+2. The length of the encrypted session key as `int`, 4 bytes long
+3. The encrypted session key, encrypted using the recipient's public RSA key
+4. The AES encrypted content from the above signing step
+
+Hence, only when *both* of the above lists are done, you have a final encryption package to send
+to some recipient.
+
+If the recipient's key is an elliptic curve key, item 2 is the length of the ephemeral public key, and item 3
+is the ephemeral public key the AES key is derived from using ECDH and HKDF-SHA256, as described for
+**[crypto.ec.encrypt]**. If the signing key is an elliptic curve key, the signature is an ECDSA signature.
+The layout is otherwise identical, and existing RSA packages are unaffected.
+
+The other party can retrieve the encryption key used for encrypting the package, using for instance
+the **[crypto.get-key]** slot on the package. Then the receiver can use his private RSA key to decrypt
+the AES key, and use the decrypted AES key to decrypt the rest of the package - Which will result in getting the
+fingerprint of the RSA key used to sign the package, then the signature, and only *then* the content of
+the message. However, all of these steps are done automatically if you use the **[crypto.decrypt]** slot,
+except the signature verification process, unless you provide a **[verify-key]** argument to the decryption
+process.
+
+The AES key is generated using Bouncy Castle's `SecureRandom` implementation, resulting in a 256 bit
+cryptography key. This key again is encrypted using whatever bit strength you selected as you created
+your RSA key pair. Hence, the message as a whole, is not stronger than whatever key strength you use
+as you supply a **[strength]** argument to the **[crypto.rsa.create-key]**.
+
+The above format results in that the only _"meta information"_ an adversary can possibly pick up, is
+the fingerprint of the public RSA key used to encrypt the AES key, in addition to also the bit strength
+of this RSA key, since the bit strength of an RSA key will result in differences in the length of the
+encrypted AES key. An adversary will not have access to who encrypted/transmitted the package, he will
+not know who, if any signed the package - Or any other parts of the message - Assuming he is not able
+to somehow crack the AES encryption, and/or somehow retrieve the private RSA key the AES package's
+encryption key was encrypted with.
+
+
+# How to use [crypto.encrypt]
+
+URL: https://docs.ainiro.io/plugins/magic.lambda.crypto/crypto.encrypt/
+Description: How to use [crypto.encrypt] - AES and RSA are more useful when combined together.
+
+The reference page of [`crypto.encrypt`](https://docs.ainiro.io/reference/slots/crypto/crypto.encrypt/) has its arguments, constraints and declaration.
+
+AES and RSA are more useful when combined together. Hence, this project contains the following convenience slots, that combines
+these two cryptography functions together. Every key argument to these slots can be either an RSA key or an elliptic
+curve key, and the slots figure out which algorithm to use from the key itself. The signing key and the encryption
+key are independent of each other, so you can for instance sign with an RSA key and encrypt for an elliptic curve key.
+
+* __[crypto.encrypt]__ - Encrypts some message using AES + RSA or elliptic curve, and signs the message in the process
+* __[crypto.decrypt]__ - Decrypts some message using AES + RSA or elliptic curve, optionally verifying a signature in the process
+* __[crypto.sign]__ - Cryptographically signs a message using RSA or ECDSA and creates a package containing both signature, signing key's fingerprint, and the content that was signed
+* __[crypto.verify]__ - The opposite of the above, that verifies the integrity of a package created with **[crypto.sign]**
+* __[crypto.get-key]__ - Returns the fingerprint of the key that was used to encrypt some message using **[crypto.encrypt]** or sign some message using **[crypto.sign]**
+
+The **[crypto.encrypt]** slot requires some message/content, a signing key, an encryption key, and your signing
+key's fingerprint. This slot will first cryptographically sign your message using the private key. Then it
+will use the public key supplied to encrypt the message, while injecting the fingerprint for the signing key
+and the cryptography key into the package. Below is an example.
+
+```
+// Recipient's key.
+crypto.rsa.create-key
+   strength:2048
+
+// Sender's key.
+crypto.rsa.create-key
+   strength:2048
+
+// Encrypting some message.
+crypto.encrypt:Some super secret message
+   encryption-key:x:././*/crypto.rsa.create-key/[0,1]/*/public
+   signing-key:x:././*/crypto.rsa.create-key/[1,2]/*/private
+   signing-key-fingerprint:x:././*/crypto.rsa.create-key/[1,2]/*/fingerprint
+
+// Decrypting the above encrypted message.
+crypto.decrypt:x:-
+   decryption-key:x:././*/crypto.rsa.create-key/[0,1]/*/private
+   verify-key:x:././*/crypto.rsa.create-key/[1,2]/*/public
+```
+
+The same works with elliptic curve keys, and you can mix the two, since the slots look at each key to decide
+which algorithm to use. Below the recipient has an elliptic curve key, while the sender signs with RSA.
+
+```
+// Recipient's elliptic curve key.
+crypto.ec.create-key
+
+// Sender's RSA key.
+crypto.rsa.create-key
+   strength:2048
+
+// Encrypting some message for the elliptic curve key, signing it with the RSA key.
+crypto.encrypt:Some super secret message
+   encryption-key:x:@crypto.ec.create-key/*/public
+   signing-key:x:@crypto.rsa.create-key/*/private
+   signing-key-fingerprint:x:@crypto.rsa.create-key/*/fingerprint
+
+// Decrypting with the elliptic curve key, verifying with the RSA key.
+crypto.decrypt:x:-
+   decryption-key:x:@crypto.ec.create-key/*/private
+   verify-key:x:@crypto.rsa.create-key/*/public
+```
+
+**Notice** - Use at least 2048 bit RSA keys in real world usage, preferably 4096. **[crypto.rsa.create-key]**
+refuses a **[strength]** below 1024 or above 4096 bits. The **[crypto.encrypt]** slot can also optionally handle
+a **[seed]** argument, which will seed the CSRNG that's used to generate a symmetric AES encryption
+key, or the ephemeral key pair if the recipient's key is an elliptic curve key. To understand what occurs in the above Hyperlambda example, let's walk through it step by step,
+starting from the **[crypto.encrypt]** invocation.
+
+1. The message _"Some super secret message"_ is first cryptographically signed using the private **[signing-key]**
+2. The signed message is then AES encrypted using a CSRNG generated random key
+3. The AES key from the above is then encrypted using the **[encryption-key]**, that's assumed to be the recipient's public key
+4. The signing key's fingerprint is stored inside of the encrypted content, such that when the message is decrypted, the other party can verify that the signature originated from some trusted party
+5. The encryption key's fingerprint is stored as bytes, prepended before the encrypted message, which allows the other party to retrieve the correct decryption key, according to what encryption key the caller encrypted the message with. To retrieve a cryptography operation key fingerprint, you can use **[crypto.get-key]**
+
+Hence, the *only* thing that is in plain sight in the above encrypted message, is the fingerprint of the public
+key that was used to encrypt the message. Only after the message is decrypted, the signature for the message
+can be retrieved, together with the fingerprint of the key that was used to sign the message. Hence, what would
+normally be a more complete process, is that after the receiver decrypts the message, he should also verify that
+the signature originates from some trusted party. This can be done by simply *omitting* the **[verify-key]** argument
+as you invoke **[crypto.decrypt]**, and then invoke **[crypto.get-key]** on the result of the decryption process,
+for then to use the result of **[crypto.get-key]** to lookup the public key used to *verify* the signature of the
+package.
+
+```
+// Recipient's key.
+crypto.rsa.create-key
+   strength:2048
+
+// Sender's key.
+crypto.rsa.create-key
+   strength:2048
+
+// Encrypting some message.
+crypto.encrypt:Some super secret message
+   encryption-key:x:././*/crypto.rsa.create-key/[0,1]/*/public
+   signing-key:x:././*/crypto.rsa.create-key/[1,2]/*/private
+   signing-key-fingerprint:x:././*/crypto.rsa.create-key/[1,2]/*/fingerprint
+
+// Decrypting the above encrypted message.
+crypto.decrypt:x:-
+   decryption-key:x:././*/crypto.rsa.create-key/[0,1]/*/private
+   
+// Uncomment this line to retrieve signing key's fingerprint
+// That you can use to lookup the public key needed to verify
+// the signature
+// crypto.get-key:x:-
+
+// Verifying signature of encrypted message.
+crypto.verify:x:@crypto.decrypt
+   public-key:x:././*/crypto.rsa.create-key/[1,2]/*/public
+```
+
+Only after the message is verified, the actual content of the message is possible to read, as the
+value of the **[crypto.verify]** slot - Unless you pass in a **[verify-key]** during the invocation
+to **[crypto.decrypt]**, at which point that key will be used to verify the signature of the message,
+after the package has been decrypted.
+If the above invocation to **[crypto.verify]** does not throw an exception, we know for a fact that
+the message was cryptographically signed with the private key that matches its **[public-key]** argument.
+Normally the fingerprint of the sender's key is asssociated with some sort of _"authorization object"_
+to elevate the rights of the user, only *after* having verified the message originated from a trusted
+party.
+
+Hence, from the caller's perspective it's *one* invocation to encrypt and sign a message. From the receiver's
+perspective it's normally *two* steps to both decrypt and verify the integrity of a message, unless you know who
+the message originated from, and you've already loaded the correct public key to verify the signature of
+the message.
+
+## The encryption format
+
+The encrypted package has the following format.
+
+1. Signing key's fingerprint in SHA256 `byte[]` format, 32 bytes long
+2. The length of the signature as `int`, 4 bytes long
+3. The actual signature of the message
+4. The content of the message in UTF encoded `byte[]` format
+
+Afterwards the result from the above steps is encrypted using AES, with a random generated session key 
+that is 32 bytes long. And another package is created, which is the final package, intended for being sent
+to the recipient. The final encryption package has a structure as follows.
+
+1. Encryption key's fingerprint in SHA256 `byte[]` format, 32 bytes long
+2. The length of the encrypted session key as `int`, 4 bytes long
+3. The encrypted session key, encrypted using the recipient's public RSA key
+4. The AES encrypted content from the above signing step
+
+Hence, only when *both* of the above lists are done, you have a final encryption package to send
+to some recipient.
+
+If the recipient's key is an elliptic curve key, item 2 is the length of the ephemeral public key, and item 3
+is the ephemeral public key the AES key is derived from using ECDH and HKDF-SHA256, as described for
+**[crypto.ec.encrypt]**. If the signing key is an elliptic curve key, the signature is an ECDSA signature.
+The layout is otherwise identical, and existing RSA packages are unaffected.
+
+The other party can retrieve the encryption key used for encrypting the package, using for instance
+the **[crypto.get-key]** slot on the package. Then the receiver can use his private RSA key to decrypt
+the AES key, and use the decrypted AES key to decrypt the rest of the package - Which will result in getting the
+fingerprint of the RSA key used to sign the package, then the signature, and only *then* the content of
+the message. However, all of these steps are done automatically if you use the **[crypto.decrypt]** slot,
+except the signature verification process, unless you provide a **[verify-key]** argument to the decryption
+process.
+
+The AES key is generated using Bouncy Castle's `SecureRandom` implementation, resulting in a 256 bit
+cryptography key. This key again is encrypted using whatever bit strength you selected as you created
+your RSA key pair. Hence, the message as a whole, is not stronger than whatever key strength you use
+as you supply a **[strength]** argument to the **[crypto.rsa.create-key]**.
+
+The above format results in that the only _"meta information"_ an adversary can possibly pick up, is
+the fingerprint of the public RSA key used to encrypt the AES key, in addition to also the bit strength
+of this RSA key, since the bit strength of an RSA key will result in differences in the length of the
+encrypted AES key. An adversary will not have access to who encrypted/transmitted the package, he will
+not know who, if any signed the package - Or any other parts of the message - Assuming he is not able
+to somehow crack the AES encryption, and/or somehow retrieve the private RSA key the AES package's
+encryption key was encrypted with.
+
+
+# How to use [crypto.fingerprint]
+
+URL: https://docs.ainiro.io/plugins/magic.lambda.crypto/crypto.fingerprint/
+Description: How to use [crypto.fingerprint] - This slot returns the SHA256 fingerprint of its input, formatted as 16 groups of four lowercase hexadecimal characters separated by dashes, such as 09fe-de45-..., which is what you us...
+
+The reference page of [`crypto.fingerprint`](https://docs.ainiro.io/reference/slots/crypto/crypto.fingerprint/) has its arguments, constraints and declaration.
+
+This slot returns the SHA256 fingerprint of its input, formatted as 16 groups of four lowercase hexadecimal characters separated by dashes, such as `09fe-de45-...`, which is what you use to identify a public key. Below is an example, fingerprinting a newly created public key.
+
+```
+crypto.rsa.create-key
+   strength:2048
+crypto.fingerprint:x:@crypto.rsa.create-key/*/public
+```
+
+
+# How to use [crypto.get-key]
+
+URL: https://docs.ainiro.io/plugins/magic.lambda.crypto/crypto.get-key/
+Description: How to use [crypto.get-key] - AES and RSA are more useful when combined together.
+
+The reference page of [`crypto.get-key`](https://docs.ainiro.io/reference/slots/crypto/crypto.get-key/) has its arguments, constraints and declaration.
+
+AES and RSA are more useful when combined together. Hence, this project contains the following convenience slots, that combines
+these two cryptography functions together. Every key argument to these slots can be either an RSA key or an elliptic
+curve key, and the slots figure out which algorithm to use from the key itself. The signing key and the encryption
+key are independent of each other, so you can for instance sign with an RSA key and encrypt for an elliptic curve key.
+
+* __[crypto.encrypt]__ - Encrypts some message using AES + RSA or elliptic curve, and signs the message in the process
+* __[crypto.decrypt]__ - Decrypts some message using AES + RSA or elliptic curve, optionally verifying a signature in the process
+* __[crypto.sign]__ - Cryptographically signs a message using RSA or ECDSA and creates a package containing both signature, signing key's fingerprint, and the content that was signed
+* __[crypto.verify]__ - The opposite of the above, that verifies the integrity of a package created with **[crypto.sign]**
+* __[crypto.get-key]__ - Returns the fingerprint of the key that was used to encrypt some message using **[crypto.encrypt]** or sign some message using **[crypto.sign]**
+
+The **[crypto.encrypt]** slot requires some message/content, a signing key, an encryption key, and your signing
+key's fingerprint. This slot will first cryptographically sign your message using the private key. Then it
+will use the public key supplied to encrypt the message, while injecting the fingerprint for the signing key
+and the cryptography key into the package. Below is an example.
+
+```
+// Recipient's key.
+crypto.rsa.create-key
+   strength:2048
+
+// Sender's key.
+crypto.rsa.create-key
+   strength:2048
+
+// Encrypting some message.
+crypto.encrypt:Some super secret message
+   encryption-key:x:././*/crypto.rsa.create-key/[0,1]/*/public
+   signing-key:x:././*/crypto.rsa.create-key/[1,2]/*/private
+   signing-key-fingerprint:x:././*/crypto.rsa.create-key/[1,2]/*/fingerprint
+
+// Decrypting the above encrypted message.
+crypto.decrypt:x:-
+   decryption-key:x:././*/crypto.rsa.create-key/[0,1]/*/private
+   verify-key:x:././*/crypto.rsa.create-key/[1,2]/*/public
+```
+
+The same works with elliptic curve keys, and you can mix the two, since the slots look at each key to decide
+which algorithm to use. Below the recipient has an elliptic curve key, while the sender signs with RSA.
+
+```
+// Recipient's elliptic curve key.
+crypto.ec.create-key
+
+// Sender's RSA key.
+crypto.rsa.create-key
+   strength:2048
+
+// Encrypting some message for the elliptic curve key, signing it with the RSA key.
+crypto.encrypt:Some super secret message
+   encryption-key:x:@crypto.ec.create-key/*/public
+   signing-key:x:@crypto.rsa.create-key/*/private
+   signing-key-fingerprint:x:@crypto.rsa.create-key/*/fingerprint
+
+// Decrypting with the elliptic curve key, verifying with the RSA key.
+crypto.decrypt:x:-
+   decryption-key:x:@crypto.ec.create-key/*/private
+   verify-key:x:@crypto.rsa.create-key/*/public
+```
+
+**Notice** - Use at least 2048 bit RSA keys in real world usage, preferably 4096. **[crypto.rsa.create-key]**
+refuses a **[strength]** below 1024 or above 4096 bits. The **[crypto.encrypt]** slot can also optionally handle
+a **[seed]** argument, which will seed the CSRNG that's used to generate a symmetric AES encryption
+key, or the ephemeral key pair if the recipient's key is an elliptic curve key. To understand what occurs in the above Hyperlambda example, let's walk through it step by step,
+starting from the **[crypto.encrypt]** invocation.
+
+1. The message _"Some super secret message"_ is first cryptographically signed using the private **[signing-key]**
+2. The signed message is then AES encrypted using a CSRNG generated random key
+3. The AES key from the above is then encrypted using the **[encryption-key]**, that's assumed to be the recipient's public key
+4. The signing key's fingerprint is stored inside of the encrypted content, such that when the message is decrypted, the other party can verify that the signature originated from some trusted party
+5. The encryption key's fingerprint is stored as bytes, prepended before the encrypted message, which allows the other party to retrieve the correct decryption key, according to what encryption key the caller encrypted the message with. To retrieve a cryptography operation key fingerprint, you can use **[crypto.get-key]**
+
+Hence, the *only* thing that is in plain sight in the above encrypted message, is the fingerprint of the public
+key that was used to encrypt the message. Only after the message is decrypted, the signature for the message
+can be retrieved, together with the fingerprint of the key that was used to sign the message. Hence, what would
+normally be a more complete process, is that after the receiver decrypts the message, he should also verify that
+the signature originates from some trusted party. This can be done by simply *omitting* the **[verify-key]** argument
+as you invoke **[crypto.decrypt]**, and then invoke **[crypto.get-key]** on the result of the decryption process,
+for then to use the result of **[crypto.get-key]** to lookup the public key used to *verify* the signature of the
+package.
+
+```
+// Recipient's key.
+crypto.rsa.create-key
+   strength:2048
+
+// Sender's key.
+crypto.rsa.create-key
+   strength:2048
+
+// Encrypting some message.
+crypto.encrypt:Some super secret message
+   encryption-key:x:././*/crypto.rsa.create-key/[0,1]/*/public
+   signing-key:x:././*/crypto.rsa.create-key/[1,2]/*/private
+   signing-key-fingerprint:x:././*/crypto.rsa.create-key/[1,2]/*/fingerprint
+
+// Decrypting the above encrypted message.
+crypto.decrypt:x:-
+   decryption-key:x:././*/crypto.rsa.create-key/[0,1]/*/private
+   
+// Uncomment this line to retrieve signing key's fingerprint
+// That you can use to lookup the public key needed to verify
+// the signature
+// crypto.get-key:x:-
+
+// Verifying signature of encrypted message.
+crypto.verify:x:@crypto.decrypt
+   public-key:x:././*/crypto.rsa.create-key/[1,2]/*/public
+```
+
+Only after the message is verified, the actual content of the message is possible to read, as the
+value of the **[crypto.verify]** slot - Unless you pass in a **[verify-key]** during the invocation
+to **[crypto.decrypt]**, at which point that key will be used to verify the signature of the message,
+after the package has been decrypted.
+If the above invocation to **[crypto.verify]** does not throw an exception, we know for a fact that
+the message was cryptographically signed with the private key that matches its **[public-key]** argument.
+Normally the fingerprint of the sender's key is asssociated with some sort of _"authorization object"_
+to elevate the rights of the user, only *after* having verified the message originated from a trusted
+party.
+
+Hence, from the caller's perspective it's *one* invocation to encrypt and sign a message. From the receiver's
+perspective it's normally *two* steps to both decrypt and verify the integrity of a message, unless you know who
+the message originated from, and you've already loaded the correct public key to verify the signature of
+the message.
+
+## The encryption format
+
+The encrypted package has the following format.
+
+1. Signing key's fingerprint in SHA256 `byte[]` format, 32 bytes long
+2. The length of the signature as `int`, 4 bytes long
+3. The actual signature of the message
+4. The content of the message in UTF encoded `byte[]` format
+
+Afterwards the result from the above steps is encrypted using AES, with a random generated session key 
+that is 32 bytes long. And another package is created, which is the final package, intended for being sent
+to the recipient. The final encryption package has a structure as follows.
+
+1. Encryption key's fingerprint in SHA256 `byte[]` format, 32 bytes long
+2. The length of the encrypted session key as `int`, 4 bytes long
+3. The encrypted session key, encrypted using the recipient's public RSA key
+4. The AES encrypted content from the above signing step
+
+Hence, only when *both* of the above lists are done, you have a final encryption package to send
+to some recipient.
+
+If the recipient's key is an elliptic curve key, item 2 is the length of the ephemeral public key, and item 3
+is the ephemeral public key the AES key is derived from using ECDH and HKDF-SHA256, as described for
+**[crypto.ec.encrypt]**. If the signing key is an elliptic curve key, the signature is an ECDSA signature.
+The layout is otherwise identical, and existing RSA packages are unaffected.
+
+The other party can retrieve the encryption key used for encrypting the package, using for instance
+the **[crypto.get-key]** slot on the package. Then the receiver can use his private RSA key to decrypt
+the AES key, and use the decrypted AES key to decrypt the rest of the package - Which will result in getting the
+fingerprint of the RSA key used to sign the package, then the signature, and only *then* the content of
+the message. However, all of these steps are done automatically if you use the **[crypto.decrypt]** slot,
+except the signature verification process, unless you provide a **[verify-key]** argument to the decryption
+process.
+
+The AES key is generated using Bouncy Castle's `SecureRandom` implementation, resulting in a 256 bit
+cryptography key. This key again is encrypted using whatever bit strength you selected as you created
+your RSA key pair. Hence, the message as a whole, is not stronger than whatever key strength you use
+as you supply a **[strength]** argument to the **[crypto.rsa.create-key]**.
+
+The above format results in that the only _"meta information"_ an adversary can possibly pick up, is
+the fingerprint of the public RSA key used to encrypt the AES key, in addition to also the bit strength
+of this RSA key, since the bit strength of an RSA key will result in differences in the length of the
+encrypted AES key. An adversary will not have access to who encrypted/transmitted the package, he will
+not know who, if any signed the package - Or any other parts of the message - Assuming he is not able
+to somehow crack the AES encryption, and/or somehow retrieve the private RSA key the AES package's
+encryption key was encrypted with.
 
 
 # How to use [crypto.hash.sha1]
@@ -8277,7 +8790,7 @@ This slot signs its input with a private key, and is the high level companion of
 
 ```
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 crypto.sign:Some message to sign
    signing-key:x:@crypto.rsa.create-key/*/private
    signing-key-fingerprint:x:@crypto.rsa.create-key/*/fingerprint
@@ -8287,9 +8800,81 @@ crypto.sign:Some message to sign
 # How to use [crypto.verify]
 
 URL: https://docs.ainiro.io/plugins/magic.lambda.crypto/crypto.verify/
-Description: How to use [crypto.verify] - Hence, the only thing that is in plain sight in the above encrypted message, is the fingerprint of the public key that was used to encrypt the message.
+Description: How to use [crypto.verify] - AES and RSA are more useful when combined together.
 
 The reference page of [`crypto.verify`](https://docs.ainiro.io/reference/slots/crypto/crypto.verify/) has its arguments, constraints and declaration.
+
+AES and RSA are more useful when combined together. Hence, this project contains the following convenience slots, that combines
+these two cryptography functions together. Every key argument to these slots can be either an RSA key or an elliptic
+curve key, and the slots figure out which algorithm to use from the key itself. The signing key and the encryption
+key are independent of each other, so you can for instance sign with an RSA key and encrypt for an elliptic curve key.
+
+* __[crypto.encrypt]__ - Encrypts some message using AES + RSA or elliptic curve, and signs the message in the process
+* __[crypto.decrypt]__ - Decrypts some message using AES + RSA or elliptic curve, optionally verifying a signature in the process
+* __[crypto.sign]__ - Cryptographically signs a message using RSA or ECDSA and creates a package containing both signature, signing key's fingerprint, and the content that was signed
+* __[crypto.verify]__ - The opposite of the above, that verifies the integrity of a package created with **[crypto.sign]**
+* __[crypto.get-key]__ - Returns the fingerprint of the key that was used to encrypt some message using **[crypto.encrypt]** or sign some message using **[crypto.sign]**
+
+The **[crypto.encrypt]** slot requires some message/content, a signing key, an encryption key, and your signing
+key's fingerprint. This slot will first cryptographically sign your message using the private key. Then it
+will use the public key supplied to encrypt the message, while injecting the fingerprint for the signing key
+and the cryptography key into the package. Below is an example.
+
+```
+// Recipient's key.
+crypto.rsa.create-key
+   strength:2048
+
+// Sender's key.
+crypto.rsa.create-key
+   strength:2048
+
+// Encrypting some message.
+crypto.encrypt:Some super secret message
+   encryption-key:x:././*/crypto.rsa.create-key/[0,1]/*/public
+   signing-key:x:././*/crypto.rsa.create-key/[1,2]/*/private
+   signing-key-fingerprint:x:././*/crypto.rsa.create-key/[1,2]/*/fingerprint
+
+// Decrypting the above encrypted message.
+crypto.decrypt:x:-
+   decryption-key:x:././*/crypto.rsa.create-key/[0,1]/*/private
+   verify-key:x:././*/crypto.rsa.create-key/[1,2]/*/public
+```
+
+The same works with elliptic curve keys, and you can mix the two, since the slots look at each key to decide
+which algorithm to use. Below the recipient has an elliptic curve key, while the sender signs with RSA.
+
+```
+// Recipient's elliptic curve key.
+crypto.ec.create-key
+
+// Sender's RSA key.
+crypto.rsa.create-key
+   strength:2048
+
+// Encrypting some message for the elliptic curve key, signing it with the RSA key.
+crypto.encrypt:Some super secret message
+   encryption-key:x:@crypto.ec.create-key/*/public
+   signing-key:x:@crypto.rsa.create-key/*/private
+   signing-key-fingerprint:x:@crypto.rsa.create-key/*/fingerprint
+
+// Decrypting with the elliptic curve key, verifying with the RSA key.
+crypto.decrypt:x:-
+   decryption-key:x:@crypto.ec.create-key/*/private
+   verify-key:x:@crypto.rsa.create-key/*/public
+```
+
+**Notice** - Use at least 2048 bit RSA keys in real world usage, preferably 4096. **[crypto.rsa.create-key]**
+refuses a **[strength]** below 1024 or above 4096 bits. The **[crypto.encrypt]** slot can also optionally handle
+a **[seed]** argument, which will seed the CSRNG that's used to generate a symmetric AES encryption
+key, or the ephemeral key pair if the recipient's key is an elliptic curve key. To understand what occurs in the above Hyperlambda example, let's walk through it step by step,
+starting from the **[crypto.encrypt]** invocation.
+
+1. The message _"Some super secret message"_ is first cryptographically signed using the private **[signing-key]**
+2. The signed message is then AES encrypted using a CSRNG generated random key
+3. The AES key from the above is then encrypted using the **[encryption-key]**, that's assumed to be the recipient's public key
+4. The signing key's fingerprint is stored inside of the encrypted content, such that when the message is decrypted, the other party can verify that the signature originated from some trusted party
+5. The encryption key's fingerprint is stored as bytes, prepended before the encrypted message, which allows the other party to retrieve the correct decryption key, according to what encryption key the caller encrypted the message with. To retrieve a cryptography operation key fingerprint, you can use **[crypto.get-key]**
 
 Hence, the *only* thing that is in plain sight in the above encrypted message, is the fingerprint of the public
 key that was used to encrypt the message. Only after the message is decrypted, the signature for the message
@@ -8303,11 +8888,11 @@ package.
 ```
 // Recipient's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Sender's key.
 crypto.rsa.create-key
-   strength:512
+   strength:2048
 
 // Encrypting some message.
 crypto.encrypt:Some super secret message
@@ -8328,6 +8913,132 @@ crypto.decrypt:x:-
 crypto.verify:x:@crypto.decrypt
    public-key:x:././*/crypto.rsa.create-key/[1,2]/*/public
 ```
+
+Only after the message is verified, the actual content of the message is possible to read, as the
+value of the **[crypto.verify]** slot - Unless you pass in a **[verify-key]** during the invocation
+to **[crypto.decrypt]**, at which point that key will be used to verify the signature of the message,
+after the package has been decrypted.
+If the above invocation to **[crypto.verify]** does not throw an exception, we know for a fact that
+the message was cryptographically signed with the private key that matches its **[public-key]** argument.
+Normally the fingerprint of the sender's key is asssociated with some sort of _"authorization object"_
+to elevate the rights of the user, only *after* having verified the message originated from a trusted
+party.
+
+Hence, from the caller's perspective it's *one* invocation to encrypt and sign a message. From the receiver's
+perspective it's normally *two* steps to both decrypt and verify the integrity of a message, unless you know who
+the message originated from, and you've already loaded the correct public key to verify the signature of
+the message.
+
+## The encryption format
+
+The encrypted package has the following format.
+
+1. Signing key's fingerprint in SHA256 `byte[]` format, 32 bytes long
+2. The length of the signature as `int`, 4 bytes long
+3. The actual signature of the message
+4. The content of the message in UTF encoded `byte[]` format
+
+Afterwards the result from the above steps is encrypted using AES, with a random generated session key 
+that is 32 bytes long. And another package is created, which is the final package, intended for being sent
+to the recipient. The final encryption package has a structure as follows.
+
+1. Encryption key's fingerprint in SHA256 `byte[]` format, 32 bytes long
+2. The length of the encrypted session key as `int`, 4 bytes long
+3. The encrypted session key, encrypted using the recipient's public RSA key
+4. The AES encrypted content from the above signing step
+
+Hence, only when *both* of the above lists are done, you have a final encryption package to send
+to some recipient.
+
+If the recipient's key is an elliptic curve key, item 2 is the length of the ephemeral public key, and item 3
+is the ephemeral public key the AES key is derived from using ECDH and HKDF-SHA256, as described for
+**[crypto.ec.encrypt]**. If the signing key is an elliptic curve key, the signature is an ECDSA signature.
+The layout is otherwise identical, and existing RSA packages are unaffected.
+
+The other party can retrieve the encryption key used for encrypting the package, using for instance
+the **[crypto.get-key]** slot on the package. Then the receiver can use his private RSA key to decrypt
+the AES key, and use the decrypted AES key to decrypt the rest of the package - Which will result in getting the
+fingerprint of the RSA key used to sign the package, then the signature, and only *then* the content of
+the message. However, all of these steps are done automatically if you use the **[crypto.decrypt]** slot,
+except the signature verification process, unless you provide a **[verify-key]** argument to the decryption
+process.
+
+The AES key is generated using Bouncy Castle's `SecureRandom` implementation, resulting in a 256 bit
+cryptography key. This key again is encrypted using whatever bit strength you selected as you created
+your RSA key pair. Hence, the message as a whole, is not stronger than whatever key strength you use
+as you supply a **[strength]** argument to the **[crypto.rsa.create-key]**.
+
+The above format results in that the only _"meta information"_ an adversary can possibly pick up, is
+the fingerprint of the public RSA key used to encrypt the AES key, in addition to also the bit strength
+of this RSA key, since the bit strength of an RSA key will result in differences in the length of the
+encrypted AES key. An adversary will not have access to who encrypted/transmitted the package, he will
+not know who, if any signed the package - Or any other parts of the message - Assuming he is not able
+to somehow crack the AES encryption, and/or somehow retrieve the private RSA key the AES package's
+encryption key was encrypted with.
+
+
+# Elliptic curve cryptography with Hyperlambda
+
+URL: https://docs.ainiro.io/plugins/magic.lambda.crypto/elliptic-curve/
+Description: Creating elliptic curve keypairs on P-256, P-384 or P-521, signing and verifying with ECDSA, and encrypting and decrypting with ECIES, using the cryptography slots of Hyperlambda.
+
+This page is part of the [magic.lambda.crypto](https://docs.ainiro.io/plugins/magic.lambda.crypto/) documentation.
+
+## Elliptic curve cryptography
+
+Elliptic curve cryptography gives you the same security as RSA with much smaller keys, and creating a key pair
+is almost instant. A P-256 key is roughly as strong as a 3072 bit RSA key. The following slots are the elliptic
+curve equivalents of the RSA slots.
+
+* __[crypto.ec.create-key]__ - Creates a new elliptic curve keypair
+* __[crypto.ec.encrypt]__ - Encrypts a message for an elliptic curve public key using ECIES
+* __[crypto.ec.decrypt]__ - Decrypts a message encrypted with **[crypto.ec.encrypt]**
+* __[crypto.ec.sign]__ - Cryptographically signs a message using ECDSA
+* __[crypto.ec.verify]__ - Verifies an ECDSA signature of some message
+
+They take the same arguments as **[crypto.rsa.create-key]**, **[crypto.rsa.encrypt]** and the other RSA slots, except that **[crypto.ec.create-key]** takes a **[curve]**
+argument instead of **[strength]**. Supported curves are `P-256` (default), `P-384` and `P-521`. Keys are returned
+in the same DER formats as RSA keys, implying SubjectPublicKeyInfo for the public key and PKCS#8 for the private
+key, as base64 encoded strings, or raw `byte[]` if you pass in **[raw]**, with the same **[fingerprint]** and
+**[fingerprint-raw]** children. Keys using any other curve are rejected, also when you load them from somewhere else.
+
+```
+.message:Some message you want to encrypt
+
+crypto.ec.create-key
+   curve:P-256
+
+crypto.ec.encrypt:x:@.message
+   public-key:x:@crypto.ec.create-key/*/public
+
+crypto.ec.decrypt:x:@crypto.ec.encrypt
+   private-key:x:@crypto.ec.create-key/*/private
+
+crypto.ec.sign:x:@.message
+   private-key:x:@crypto.ec.create-key/*/private
+
+crypto.ec.verify:x:@.message
+   signature:x:@crypto.ec.sign
+   public-key:x:@crypto.ec.create-key/*/public
+```
+
+Elliptic curve keys cannot encrypt directly, so **[crypto.ec.encrypt]** uses ECIES. It creates an ephemeral key
+pair on the recipient's curve, derives a 256 bit AES key from the ECDH shared secret using HKDF-SHA256, with the
+ephemeral public key as context, and encrypts the message using AES-GCM. The result is the length of the ephemeral
+public key as `int`, the ephemeral public key in DER format, and the AES encrypted content. There is no size
+limit on the message, as opposed to **[crypto.rsa.encrypt]** which can only encrypt a few hundred bytes. If the
+package is tampered with, or you use the wrong private key, **[crypto.ec.decrypt]** throws an exception.
+
+Signatures are ECDSA with SHA256, DER encoded, using deterministic nonces according to RFC 6979, implying signing
+the same message with the same key always produces the same signature. Just like **[crypto.rsa.verify]**,
+**[crypto.ec.verify]** throws an exception if the signature does not match, and returns nothing if it does.
+
+You can also use elliptic curve keys with **[crypto.encrypt]**, **[crypto.decrypt]**, **[crypto.sign]** and
+**[crypto.verify]**, and with **[auth.ticket.create]** to sign JWT tokens with ES256.
+
+---
+
+[&larr; RSA cryptography with Hyperlambda](https://docs.ainiro.io/plugins/magic.lambda.crypto/rsa/) | [all of magic.lambda.crypto](https://docs.ainiro.io/plugins/magic.lambda.crypto/) | [Symmetric cryptography using AES &rarr;](https://docs.ainiro.io/plugins/magic.lambda.crypto/aes/)
 
 
 # Hyperlambda and cryptography
@@ -8379,7 +9090,7 @@ The asymmetric parts of this project is built upon RSA for its public and privat
 
 ---
 
-[&larr; Symmetric cryptography using AES](https://docs.ainiro.io/plugins/magic.lambda.crypto/aes/) | [all of magic.lambda.crypto](https://docs.ainiro.io/plugins/magic.lambda.crypto/) | [Combining RSA and AES cryptography &rarr;](https://docs.ainiro.io/plugins/magic.lambda.crypto/combining-rsa-and-aes-cryptography/)
+[&larr; Combining RSA or elliptic curve cryptography with AES](https://docs.ainiro.io/plugins/magic.lambda.crypto/combining-rsa-and-aes-cryptography/) | [all of magic.lambda.crypto](https://docs.ainiro.io/plugins/magic.lambda.crypto/)
 
 
 # RSA cryptography with Hyperlambda
@@ -8499,7 +9210,7 @@ raw byte array, instead of its base64 encoded equivalent.
 
 ---
 
-[all of magic.lambda.crypto](https://docs.ainiro.io/plugins/magic.lambda.crypto/) | [Symmetric cryptography using AES &rarr;](https://docs.ainiro.io/plugins/magic.lambda.crypto/aes/)
+[all of magic.lambda.crypto](https://docs.ainiro.io/plugins/magic.lambda.crypto/) | [Elliptic curve cryptography with Hyperlambda &rarr;](https://docs.ainiro.io/plugins/magic.lambda.crypto/elliptic-curve/)
 
 
 # magic.lambda.csv
@@ -21474,7 +22185,7 @@ Description: The 18 slots named math.* in Magic Cloud and Hyperlambda, each with
 | [`math.min`](https://docs.ainiro.io/reference/slots/math/math.min/) | Returns the smallest value from the supplied inputs. |
 | [`math.modulo`](https://docs.ainiro.io/reference/slots/math/math.modulo/) | Calculates the remainder of a division. |
 | [`math.multiply`](https://docs.ainiro.io/reference/slots/math/math.multiply/) | Multiplies numeric values. |
-| [`math.random`](https://docs.ainiro.io/reference/slots/math/math.random/) | Returns a random number from optional child-node bounds. |
+| [`math.random`](https://docs.ainiro.io/reference/slots/math/math.random/) | Returns a random number, an integer between the [min] and [max] children when [max] is given. |
 | [`math.round`](https://docs.ainiro.io/reference/slots/math/math.round/) | Rounds a number. |
 | [`math.sin`](https://docs.ainiro.io/reference/slots/math/math.sin/) | Calculates the sine of the specified value. |
 | [`math.sqrt`](https://docs.ainiro.io/reference/slots/math/math.sqrt/) | Calculates the square root of the specified value. |
@@ -21718,7 +22429,7 @@ Description: The 7 slots named sockets.* in Magic Cloud and Hyperlambda, each wi
 |---|---|
 | [`sockets.connection.enter-group`](https://docs.ainiro.io/reference/slots/sockets/sockets.connection.enter-group/) | Adds the current connection to a socket group. |
 | [`sockets.connection.leave-group`](https://docs.ainiro.io/reference/slots/sockets/sockets.connection.leave-group/) | Removes the current connection from a socket group. |
-| [`sockets.signal`](https://docs.ainiro.io/reference/slots/sockets/sockets.signal/) | Pushes a SignalR message to clients subscribed to the channel; use to broadcast events from server to browsers. |
+| [`sockets.signal`](https://docs.ainiro.io/reference/slots/sockets/sockets.signal/) | Pushes a SignalR message to clients; without [roles], [users], [groups] or [clients] it reaches only sockets connected with /sockets?channel=<channel>. |
 | [`sockets.user.add-to-group`](https://docs.ainiro.io/reference/slots/sockets/sockets.user.add-to-group/) | Adds a user to a socket group. |
 | [`sockets.user.remove-from-group`](https://docs.ainiro.io/reference/slots/sockets/sockets.user.remove-from-group/) | Removes a user from a socket group. |
 | [`sockets.users`](https://docs.ainiro.io/reference/slots/sockets/sockets.users/) | Lists connected socket users, optionally filtered by username. |
