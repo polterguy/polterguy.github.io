@@ -18,6 +18,8 @@ Required arguments come first, then the optional ones in the order they are decl
 |---|---|---|---|
 | `[public-key]` | string | yes | RSA public key as PEM, or DER as base64 or byte[], to include in the key set, repeat for multiple keys. Can be repeated. |
 
+Guide: [How to use [auth.jwks]](/plugins/magic.lambda.auth/rs256-signing-and-auth-jwks/#rs256-and-es256-signing-and-authjwks)
+
 ### Guide
 
 [How to use `auth.jwks`](/plugins/magic.lambda.auth/auth.jwks/)
