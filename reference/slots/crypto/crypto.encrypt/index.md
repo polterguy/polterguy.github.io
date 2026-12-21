@@ -110,5 +110,5 @@ This is the complete declaration of `crypto.encrypt`, as the running system desc
 
 ---
 
-[&larr; `crypto.decrypt`](/reference/slots/crypto/crypto.decrypt/) | [all `crypto.*` slots](/reference/slots/crypto/) | [`crypto.fingerprint` &rarr;](/reference/slots/crypto/crypto.fingerprint/)
+[&larr; `crypto.ec.verify`](/reference/slots/crypto/crypto.ec.verify/) | [all `crypto.*` slots](/reference/slots/crypto/) | [`crypto.fingerprint` &rarr;](/reference/slots/crypto/crypto.fingerprint/)
 

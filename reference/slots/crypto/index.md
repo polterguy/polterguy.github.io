@@ -1,18 +1,23 @@
 ---
 title: "crypto.* slots"
-description: "The 24 slots named crypto.* in Magic Cloud and Hyperlambda, each with its own page."
+description: "The 29 slots named crypto.* in Magic Cloud and Hyperlambda, each with its own page."
 generated: true
 ---
 
-24 slots, each with its own page and JSON declaration. See [how this reference is built](/reference/slots/).
+29 slots, each with its own page and JSON declaration. See [how this reference is built](/reference/slots/).
 
 | Slot | Description |
 |---|---|
 | [`crypto.aes.decrypt`](/reference/slots/crypto/crypto.aes.decrypt/) | Decrypts AES encrypted data. |
 | [`crypto.aes.encrypt`](/reference/slots/crypto/crypto.aes.encrypt/) | Encrypts data using AES. |
 | [`crypto.decrypt`](/reference/slots/crypto/crypto.decrypt/) | Decrypts data using the configured combination algorithm. |
+| [`crypto.ec.create-key`](/reference/slots/crypto/crypto.ec.create-key/) | Generates a fresh elliptic curve key pair; returns the public key and private key as separate child nodes for storage or distribution. |
+| [`crypto.ec.decrypt`](/reference/slots/crypto/crypto.ec.decrypt/) | Decrypts ECIES encrypted data. |
+| [`crypto.ec.encrypt`](/reference/slots/crypto/crypto.ec.encrypt/) | Encrypts data for an elliptic curve public key using ECIES (ECDH, HKDF-SHA256 and AES-GCM). |
+| [`crypto.ec.sign`](/reference/slots/crypto/crypto.ec.sign/) | Signs data using ECDSA with SHA256. |
+| [`crypto.ec.verify`](/reference/slots/crypto/crypto.ec.verify/) | Verifies an ECDSA with SHA256 signature. |
 | [`crypto.encrypt`](/reference/slots/crypto/crypto.encrypt/) | Encrypts data using the configured combination algorithm. |
-| [`crypto.fingerprint`](/reference/slots/crypto/crypto.fingerprint/) | Returns a SHA256 fingerprint of the input, formatted as colon-separated hex; useful for identifying public keys. |
+| [`crypto.fingerprint`](/reference/slots/crypto/crypto.fingerprint/) | Returns a SHA256 fingerprint of the input, formatted as dash-separated groups of four lowercase hex characters; useful for identifying public keys. |
 | [`crypto.get-key`](/reference/slots/crypto/crypto.get-key/) | Returns or derives a cryptographic key. |
 | [`crypto.hash`](/reference/slots/crypto/crypto.hash/) | Hashes input using SHA256 by default, or the supplied [algorithm] child. |
 | [`crypto.hash.md5`](/reference/slots/crypto/crypto.hash.md5/) | Hashes input using the MD5 algorithm, which is broken for collision resistance and only here for legacy data; use [crypto.password.hash] for passwords. |

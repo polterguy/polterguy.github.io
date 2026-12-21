@@ -542,7 +542,7 @@
       },
       "server": {
         "type": "lambda",
-        "description": "Connection settings, where anything left out comes from the configured server",
+        "description": "Connection settings, all of which must be supplied if [server] is given, such that an override can never be merged with the configured server's credentials",
         "required": false,
         "mode": "StructuredArguments",
         "cardinality": "ZeroOrOne",
@@ -552,45 +552,45 @@
           "host": {
             "type": "string",
             "description": "Host name of the server",
-            "required": false,
+            "required": true,
             "mode": "ValueOrExpression",
-            "cardinality": "ZeroOrOne",
+            "cardinality": "ExactlyOne",
             "role": "Option",
             "projection": "Value"
           },
           "port": {
             "type": "int",
             "description": "Port of the server",
-            "required": false,
+            "required": true,
             "mode": "ValueOrExpression",
-            "cardinality": "ZeroOrOne",
+            "cardinality": "ExactlyOne",
             "role": "Option",
             "projection": "Value"
           },
           "secure": {
             "type": "bool",
             "description": "Whether to connect securely",
-            "required": false,
+            "required": true,
             "mode": "ValueOrExpression",
-            "cardinality": "ZeroOrOne",
+            "cardinality": "ExactlyOne",
             "role": "Option",
             "projection": "Value"
           },
           "username": {
             "type": "string",
             "description": "User name to authenticate with",
-            "required": false,
+            "required": true,
             "mode": "ValueOrExpression",
-            "cardinality": "ZeroOrOne",
+            "cardinality": "ExactlyOne",
             "role": "Option",
             "projection": "Value"
           },
           "password": {
             "type": "string",
             "description": "Password to authenticate with",
-            "required": false,
+            "required": true,
             "mode": "ValueOrExpression",
-            "cardinality": "ZeroOrOne",
+            "cardinality": "ExactlyOne",
             "role": "Option",
             "projection": "Value"
           }

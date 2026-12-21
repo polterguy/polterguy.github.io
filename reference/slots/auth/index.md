@@ -8,7 +8,7 @@ generated: true
 
 | Slot | Description |
 |---|---|
-| [`auth.jwks`](/reference/slots/auth/auth.jwks/) | Returns a public JSON Web Key Set for the supplied [public-key] arguments, removing duplicates, allowing other systems to verify RS256 tokens created by [auth.ticket.create]. |
+| [`auth.jwks`](/reference/slots/auth/auth.jwks/) | Returns a public JSON Web Key Set for the supplied [public-key] arguments, removing duplicates, allowing other systems to verify RS256 or ES256/ES384/ES512 tokens created by [auth.ticket.create]. |
 | [`auth.ticket.create`](/reference/slots/auth/auth.ticket.create/) | Issues a signed JWT carrying the supplied username, roles, and claims; typically returned after a successful login. |
 | [`auth.ticket.get`](/reference/slots/auth/auth.ticket.get/) | Returns the current ticket username, roles, and claims. |
 | [`auth.ticket.in-role`](/reference/slots/auth/auth.ticket.in-role/) | Returns true if the current ticket belongs to one of the specified roles. |

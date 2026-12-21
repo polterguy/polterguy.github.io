@@ -1,6 +1,6 @@
 {
   "name": "crypto.fingerprint",
-  "description": "Returns a SHA256 fingerprint of the input, formatted as colon-separated hex; useful for identifying public keys",
+  "description": "Returns a SHA256 fingerprint of the input, formatted as dash-separated groups of four lowercase hex characters; useful for identifying public keys",
   "signature": {
     "input": {
       "kind": "fingerprint-source",

@@ -1,12 +1,12 @@
 ---
 title: "[crypto.fingerprint]"
-description: "crypto.fingerprint is a slot in the crypto namespace of Magic Cloud. Returns a SHA256 fingerprint of the input, formatted as colon-separated hex; useful for identifying public keys."
+description: "crypto.fingerprint is a slot in the crypto namespace of Magic Cloud. Returns a SHA256 fingerprint of the input, formatted as dash-separated groups of four lowercase hex characters; useful for identifying public keys."
 generated: true
 llms: false
 slot_json: "/reference/slots/crypto/crypto.fingerprint/slot.json"
 ---
 
-`crypto.fingerprint` is a slot in the `crypto` namespace, in Hyperlambda, the language of Magic Cloud. Returns a SHA256 fingerprint of the input, formatted as colon-separated hex; useful for identifying public keys.
+`crypto.fingerprint` is a slot in the `crypto` namespace, in Hyperlambda, the language of Magic Cloud. Returns a SHA256 fingerprint of the input, formatted as dash-separated groups of four lowercase hex characters; useful for identifying public keys.
 
 * **Value** (`fingerprint-source`), required: Base64 encoded content or raw byte[] content to fingerprint
 * **Returns**: Resolves to the SHA256 hash of the supplied content formatted as a fingerprint
@@ -25,7 +25,7 @@ This is the complete declaration of `crypto.fingerprint`, as the running system 
 ```json
 {
   "name": "crypto.fingerprint",
-  "description": "Returns a SHA256 fingerprint of the input, formatted as colon-separated hex; useful for identifying public keys",
+  "description": "Returns a SHA256 fingerprint of the input, formatted as dash-separated groups of four lowercase hex characters; useful for identifying public keys",
   "signature": {
     "input": {
       "kind": "fingerprint-source",

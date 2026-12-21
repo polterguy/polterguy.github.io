@@ -1,0 +1,39 @@
+{
+  "name": "crypto.ec.sign",
+  "description": "Signs data using ECDSA with SHA256",
+  "signature": {
+    "input": {
+      "kind": "text,binary-content",
+      "description": "Content to sign",
+      "required": true,
+      "mode": "ValueOrExpression"
+    },
+    "children": {
+      "private-key": {
+        "type": "string|byte[]",
+        "kind": "ec-private-key",
+        "description": "Private key for the elliptic curve operation",
+        "required": true,
+        "mode": "ValueOrExpression",
+        "cardinality": "ExactlyOne",
+        "role": "Option",
+        "projection": "Value"
+      },
+      "raw": {
+        "type": "bool",
+        "description": "Whether to return raw bytes instead of encoded text",
+        "required": false,
+        "mode": "ValueOrExpression",
+        "cardinality": "ZeroOrOne",
+        "default": "false",
+        "role": "Option",
+        "projection": "Value"
+      }
+    },
+    "output": {
+      "mode": "Value",
+      "kind": "ec-signature,fingerprint-source",
+      "description": "Resolves to the DER encoded signature as base64 text or raw bytes when [raw] is true"
+    }
+  }
+}

@@ -15,11 +15,11 @@ cryptographically hashing files and payloads, etc. More specifically this projec
 * __[\[crypto.rsa.decrypt\]](/plugins/magic.lambda.crypto/crypto.rsa.decrypt/)__ - RSA decrypts a message
 * __[\[crypto.rsa.sign\]](/plugins/magic.lambda.crypto/crypto.rsa.sign/)__ - Cryptographically signs a message
 * __[\[crypto.rsa.verify\]](/plugins/magic.lambda.crypto/crypto.rsa.verify/)__ - Verifies a cryptographic signature of some message
-* __[crypto.ec.create-key]__ - Creates a new elliptic curve keypair
-* __[crypto.ec.encrypt]__ - Encrypts a message for an elliptic curve public key using ECIES
-* __[crypto.ec.decrypt]__ - Decrypts a message encrypted with **[crypto.ec.encrypt]**
-* __[crypto.ec.sign]__ - Cryptographically signs a message using ECDSA
-* __[crypto.ec.verify]__ - Verifies an ECDSA signature of some message
+* __[\[crypto.ec.create-key\]](/plugins/magic.lambda.crypto/crypto.ec.create-key/)__ - Creates a new elliptic curve keypair
+* __[\[crypto.ec.encrypt\]](/plugins/magic.lambda.crypto/crypto.ec.encrypt/)__ - Encrypts a message for an elliptic curve public key using ECIES
+* __[\[crypto.ec.decrypt\]](/plugins/magic.lambda.crypto/crypto.ec.decrypt/)__ - Decrypts a message encrypted with **[crypto.ec.encrypt]**
+* __[\[crypto.ec.sign\]](/plugins/magic.lambda.crypto/crypto.ec.sign/)__ - Cryptographically signs a message using ECDSA
+* __[\[crypto.ec.verify\]](/plugins/magic.lambda.crypto/crypto.ec.verify/)__ - Verifies an ECDSA signature of some message
 * __[\[crypto.aes.encrypt\]](/plugins/magic.lambda.crypto/crypto.aes.encrypt/)__ - AES encrypts a message
 * __[\[crypto.aes.decrypt\]](/plugins/magic.lambda.crypto/crypto.aes.decrypt/)__ - AES decrypts a message
 * __[\[crypto.fingerprint\]](/plugins/magic.lambda.crypto/crypto.fingerprint/)__ - Creates a fingerprint of something

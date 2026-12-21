@@ -23,7 +23,7 @@ Required arguments come first, then the optional ones in the order they are decl
 | `[claims]` / _any node name_ | string | no | Named map entry. Can be repeated. |
 | `[expires]` | DateTime | no | Absolute UTC expiration time. |
 | `[duration]` | long | no | Relative expiration duration in minutes. |
-| `[private-key]` | string | no | RSA private key as PEM, or DER as base64 or byte[], signing the ticket with RS256 instead of HS256 using the auth secret. |
+| `[private-key]` | string | no | RSA or elliptic curve private key as PEM, or DER as base64 or byte[], signing the ticket with RS256, or ES256/ES384/ES512 for P-256/P-384/P-521 keys, instead of HS256 using the auth secret. |
 
 ### Constraints
 

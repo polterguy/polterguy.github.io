@@ -88,5 +88,5 @@ This is the complete declaration of `crypto.decrypt`, as the running system desc
 
 ---
 
-[&larr; `crypto.aes.encrypt`](/reference/slots/crypto/crypto.aes.encrypt/) | [all `crypto.*` slots](/reference/slots/crypto/) | [`crypto.encrypt` &rarr;](/reference/slots/crypto/crypto.encrypt/)
+[&larr; `crypto.aes.encrypt`](/reference/slots/crypto/crypto.aes.encrypt/) | [all `crypto.*` slots](/reference/slots/crypto/) | [`crypto.ec.create-key` &rarr;](/reference/slots/crypto/crypto.ec.create-key/)
 

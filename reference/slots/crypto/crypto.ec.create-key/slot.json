@@ -1,0 +1,44 @@
+{
+  "name": "crypto.ec.create-key",
+  "description": "Generates a fresh elliptic curve key pair; returns the public key and private key as separate child nodes for storage or distribution",
+  "signature": {
+    "children": {
+      "curve": {
+        "type": "string",
+        "kind": "ec-curve",
+        "description": "Elliptic curve: P-256, P-384, or P-521",
+        "required": false,
+        "mode": "ValueOrExpression",
+        "cardinality": "ZeroOrOne",
+        "default": "P-256",
+        "role": "Option",
+        "projection": "Value"
+      },
+      "seed": {
+        "type": "string|byte[]",
+        "kind": "crypto-seed",
+        "description": "Optional extra seed for the random generator",
+        "required": false,
+        "mode": "ValueOrExpression",
+        "cardinality": "ZeroOrOne",
+        "role": "Option",
+        "projection": "Value"
+      },
+      "raw": {
+        "type": "bool",
+        "description": "Whether to return raw bytes instead of encoded text",
+        "required": false,
+        "mode": "ValueOrExpression",
+        "cardinality": "ZeroOrOne",
+        "default": "false",
+        "role": "Option",
+        "projection": "Value"
+      }
+    },
+    "output": {
+      "mode": "Lambda",
+      "kind": "ec-key-pair,lambda-tree",
+      "description": "Resolves to the generated elliptic curve key pair as child nodes"
+    }
+  }
+}

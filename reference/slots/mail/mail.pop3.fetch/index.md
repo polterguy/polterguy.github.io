@@ -17,12 +17,12 @@ Required arguments come first, then the optional ones in the order they are decl
 | `[.lambda]` | lambda | yes | Callback evaluated once per fetched message with [.message] injected. |
 | `[raw]` | bool | no | Whether to pass raw MIME text to the callback. |
 | `[max]` | int | no | Maximum number of messages to fetch. |
-| `[server]` | lambda | no | Connection settings, where anything left out comes from the configured server. |
-| `[server]` / `[host]` | string | no | Host name of the server. |
-| `[server]` / `[port]` | int | no | Port of the server. |
-| `[server]` / `[secure]` | bool | no | Whether to connect securely. |
-| `[server]` / `[username]` | string | no | User name to authenticate with. |
-| `[server]` / `[password]` | string | no | Password to authenticate with. |
+| `[server]` | lambda | no | Connection settings, all of which must be supplied if [server] is given, such that an override can never be merged with the configured server's credentials. |
+| `[server]` / `[host]` | string | yes | Host name of the server. |
+| `[server]` / `[port]` | int | yes | Port of the server. |
+| `[server]` / `[secure]` | bool | yes | Whether to connect securely. |
+| `[server]` / `[username]` | string | yes | User name to authenticate with. |
+| `[server]` / `[password]` | string | yes | Password to authenticate with. |
 
 ### Guide
 
@@ -61,7 +61,7 @@ This is the complete declaration of `mail.pop3.fetch`, as the running system des
       },
       "server": {
         "type": "lambda",
-        "description": "Connection settings, where anything left out comes from the configured server",
+        "description": "Connection settings, all of which must be supplied if [server] is given, such that an override can never be merged with the configured server's credentials",
         "required": false,
         "mode": "StructuredArguments",
         "cardinality": "ZeroOrOne",
@@ -71,45 +71,45 @@ This is the complete declaration of `mail.pop3.fetch`, as the running system des
           "host": {
             "type": "string",
             "description": "Host name of the server",
-            "required": false,
+            "required": true,
             "mode": "ValueOrExpression",
-            "cardinality": "ZeroOrOne",
+            "cardinality": "ExactlyOne",
             "role": "Option",
             "projection": "Value"
           },
           "port": {
             "type": "int",
             "description": "Port of the server",
-            "required": false,
+            "required": true,
             "mode": "ValueOrExpression",
-            "cardinality": "ZeroOrOne",
+            "cardinality": "ExactlyOne",
             "role": "Option",
             "projection": "Value"
           },
           "secure": {
             "type": "bool",
             "description": "Whether to connect securely",
-            "required": false,
+            "required": true,
             "mode": "ValueOrExpression",
-            "cardinality": "ZeroOrOne",
+            "cardinality": "ExactlyOne",
             "role": "Option",
             "projection": "Value"
           },
           "username": {
             "type": "string",
             "description": "User name to authenticate with",
-            "required": false,
+            "required": true,
             "mode": "ValueOrExpression",
-            "cardinality": "ZeroOrOne",
+            "cardinality": "ExactlyOne",
             "role": "Option",
             "projection": "Value"
           },
           "password": {
             "type": "string",
             "description": "Password to authenticate with",
-            "required": false,
+            "required": true,
             "mode": "ValueOrExpression",
-            "cardinality": "ZeroOrOne",
+            "cardinality": "ExactlyOne",
             "role": "Option",
             "projection": "Value"
           }

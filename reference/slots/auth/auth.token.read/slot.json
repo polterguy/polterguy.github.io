@@ -21,8 +21,8 @@
       },
       "public-key": {
         "type": "string",
-        "kind": "rsa-public-key",
-        "description": "RSA public key as PEM, or DER as base64 or byte[], accepting only RS256 tokens signed by its private half instead of HS256 tokens signed with the auth secret",
+        "kind": "rsa-public-key,ec-public-key",
+        "description": "RSA or elliptic curve public key as PEM, or DER as base64 or byte[], accepting only tokens signed by its private half using the key's own algorithm instead of HS256 tokens signed with the auth secret",
         "required": false,
         "mode": "ValueOrExpression",
         "cardinality": "ZeroOrOne",
